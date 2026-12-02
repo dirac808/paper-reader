@@ -1,22 +1,22 @@
 """Generate the Paper Reader icon.
 
-Deliberately not an illustration: VS Code's own icons are flat, single-colour line
-glyphs, so the mark is the official Codicon "book" (the font the editor ships),
-in VS Code blue, plus one short amber underline that makes it distinct from the
-other book marks on the Marketplace. Transparent background, so it reads like a
-sidebar icon in both themes.
+VS Code's activity bar icons are flat, single-colour line glyphs on dark chrome,
+so the mark is the official Codicon "book" in the editor's icon grey (#CCCCCC),
+on the side bar colour (#252526), plus one short underline for distinctiveness.
+Transparent outside the rounded tile.
 """
 
 from PIL import Image, ImageDraw, ImageFont
 
 FONT_PATH = "media/markdown/codicons/codicon.ttf"
 BOOK = 0xEAA4
-BLUE = (0, 122, 204, 255)
-AMBER = (232, 163, 61, 255)
+ICON_GREY = (204, 204, 204, 255)
+TILE_BG = (37, 37, 38, 255)
+TILE_EDGE = (60, 60, 60, 255)
 
 OUT = 512
 CANVAS = OUT * 2
-GLYPH_FRACTION = 0.64
+GLYPH_FRACTION = 0.62
 
 
 def text_layer(char, color, font_path, fraction):
@@ -26,8 +26,7 @@ def text_layer(char, color, font_path, fraction):
     font = ImageFont.truetype(font_path, base)
     left, top, right, bottom = probe.textbbox((0, 0), char, font=font)
     width, height = right - left, bottom - top
-    target = base * fraction
-    font = ImageFont.truetype(font_path, max(1, int(base * target / max(width, height))))
+    font = ImageFont.truetype(font_path, max(1, int(base * (base * fraction) / max(width, height))))
     left, top, right, bottom = probe.textbbox((0, 0), char, font=font)
     width, height = right - left, bottom - top
     layer = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
@@ -42,18 +41,27 @@ def text_layer(char, color, font_path, fraction):
 
 def main():
     image = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
-    glyph, (width, height) = text_layer(chr(BOOK), BLUE, FONT_PATH, GLYPH_FRACTION)
+    draw = ImageDraw.Draw(image)
+    # Same surface as the side bar, with a hairline edge so the tile stays visible on dark pages.
+    draw.rounded_rectangle(
+        (0, 0, CANVAS - 1, CANVAS - 1),
+        radius=int(CANVAS * 0.22),
+        fill=TILE_BG,
+        outline=TILE_EDGE,
+        width=max(2, int(CANVAS * 0.004)),
+    )
+
+    glyph, (width, height) = text_layer(chr(BOOK), ICON_GREY, FONT_PATH, GLYPH_FRACTION)
     image.alpha_composite(glyph)
 
-    # Reading underline: short, rounded, sits just under the book.
-    draw = ImageDraw.Draw(image)
-    bar_width = int(CANVAS * 0.32)
-    bar_height = int(CANVAS * 0.04)
-    bar_top = int((CANVAS + height) / 2 + CANVAS * 0.028)
+    # A short reading line under the book, same grey: geometric, monochrome.
+    bar_width = int(CANVAS * 0.30)
+    bar_height = int(CANVAS * 0.035)
+    bar_top = int((CANVAS + height) / 2 + CANVAS * 0.03)
     draw.rounded_rectangle(
         ((CANVAS - bar_width) // 2, bar_top, (CANVAS + bar_width) // 2, bar_top + bar_height),
         radius=bar_height // 2,
-        fill=AMBER,
+        fill=ICON_GREY,
     )
 
     image.resize((OUT, OUT), Image.LANCZOS).save("icon.png", optimize=True)
