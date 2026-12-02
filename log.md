@@ -685,3 +685,27 @@ The extension icon is too similar to an existing icon. Please use a more distinc
 - 字形仍是 Codicon `book`（官方字体），下方保留一条同灰色短下划线（30% 宽、3.5% 高），几何元素、保持单色。
 - 512×512 RGBA，`scripts/makeIcon.py` 可复现；64px 下依然清晰。
 - 重新打包 562 文件 / 5,998,756 字节，SHA256 `a08871bd84be0ffa0f2fbc6e616c9a6742dea648d98382d92b951e0211d9c75a`；本地安装、桌面副本、GitHub Release 资产同步。
+
+## 2026-12-02：发布到 VS Code Marketplace
+
+上传后微软校验约 6 分钟，扩展正式公开：
+
+- 公开页：https://marketplace.visualstudio.com/items?itemName=dirac808.paper-reader
+- ID `dirac808.paper-reader`，版本 1.6.1，publisher 显示名 `dirac808`
+- `publishedDate` 2026-12-02 12:22 UTC，`lastUpdated` 12:31 UTC
+
+### 验证
+
+1. `code --install-extension dirac808.paper-reader` 前先**卸载本地 VSIX 安装**——同版本 `--force` 不会重新下载，会把「已安装」误当成市场验证。
+2. 重新安装后 `code --list-extensions` → `dirac808.paper-reader@1.6.1`；`package.json` 内 `license=MIT`。
+3. 安装目录的 `media/markdown/codemirror.bundle.js` SHA256 `bfc3c5d7…c6828`，与工作区构建产物一致——市场分发的确实是我们打包的那份代码。
+4. `scripts/checkInstalledExtension.js` 针对市场安装的目录跑完 **22 项**全过。
+5. Gallery API 确认：`displayName=Paper Reader`、`hasIcon=true`、版本 1.6.1。
+
+### 遗留
+
+dell 仍无法连接（`ssh: connect to host dell port 22: Connection timed out`），恢复后需执行：卸载旧 ID `paper-reader-lab.paper-reader`、删除残留目录、从市场安装 `dirac808.paper-reader`、核对 bundle 哈希。
+
+### 复盘
+
+上架卡点依次是：publisher 与清单不一致 → 图标复用上游（vscode-pdf）被拒 → 图标风格不像原生 → 校验排队。前两个都是「发布合规」问题，代码里看不出来；现在写进 README/PUBLISHING，下次发布只需升版本号。

@@ -32,7 +32,7 @@ Paper Reader 是面向科研论文的 VS Code 阅读与编辑插件：阅读 PDF
    code --install-extension paper-reader-1.6.1.vsix --force
    ```
 
-   也可以在扩展面板搜索 **Paper Reader** 直接从 Marketplace 安装，或执行 `code --install-extension dirac808.paper-reader`（Marketplace 上架后可用）。
+   也已发布到 [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=dirac808.paper-reader)：在扩展面板搜索 **Paper Reader**，或执行 `code --install-extension dirac808.paper-reader`。
 
 2. 更新安装后执行 `Developer: Reload Window`。
 3. 点击活动栏的 Paper Reader 图标打开配置视图，或运行 `Paper Reader: Open Configuration`。按下文选择本地或远端 MinerU；要生成中文译文，还需要填写 AI API 配置。
