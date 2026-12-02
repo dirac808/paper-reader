@@ -3,3 +3,5 @@ node_modules
 *.vsix
 paper-reader-*.png
 .vscode-test/
+.vsce-token
+.vsce-token.txt

@@ -4,6 +4,11 @@
   "description": "A VS Code research paper reader with PDF viewing, Codex context actions, MinerU extraction, and AI translation.",
   "version": "1.6.1",
   "publisher": "paper-reader-lab",
+  "license": "MIT",
+  "homepage": "https://github.com/dirac808/paper-reader#readme",
+  "bugs": {
+    "url": "https://github.com/dirac808/paper-reader/issues"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/dirac808/paper-reader.git"

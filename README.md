@@ -32,6 +32,8 @@ Paper Reader 是面向科研论文的 VS Code 阅读与编辑插件：阅读 PDF
    code --install-extension paper-reader-1.6.1.vsix --force
    ```
 
+   也可以在扩展面板搜索 **Paper Reader** 直接从 Marketplace 安装，或执行 `code --install-extension paper-reader-lab.paper-reader`（Marketplace 上架后可用）。
+
 2. 更新安装后执行 `Developer: Reload Window`。
 3. 点击活动栏的 Paper Reader 图标打开配置视图，或运行 `Paper Reader: Open Configuration`。按下文选择本地或远端 MinerU；要生成中文译文，还需要填写 AI API 配置。
 4. 执行 `Paper Reader: Self Check` 检查连接。自检同时检查其他功能，单看 MinerU 项可判断 CLI/API 是否可访问；自检通过不等于已跑过模型推理。
@@ -562,7 +564,8 @@ Windows 集成测试可用 `VSCODE_TEST_EXECUTABLE` 指定实际 `Code.exe` 路�
 | [log.md](log.md) | 历史 bug 的根因分析、五阶段重构、测试方法与已知限制 | 开发者 |
 | [logs/README.md](logs/README.md) | 日志目录的导读与指向 | 开发者 |
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | 第三方组件与许可证声明 | 合规 |
-| [LICENSE](LICENSE) | 本项目许可证 | 合规 |
+| [LICENSE](LICENSE) | 本项目许可证（MIT） | 合规 |
+| [PUBLISHING.md](PUBLISHING.md) | 发布到 VS Code Marketplace 的账号准备、命令与发布检查 | 维护者 |
 
 表格编辑的完整设计说明（控件语义、命中区域推导、几何测量约束）见 [log.md](log.md) 的「Markdown 表格原地编辑」一章。
 
