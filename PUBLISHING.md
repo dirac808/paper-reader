@@ -3,11 +3,11 @@
 This document is the checklist for publishing Paper Reader. The repository side is ready; only the
 account steps need a human, because they are tied to a Microsoft identity and cannot be automated.
 
-Extension ID: `paper-reader-lab.paper-reader`
+Extension ID: `dirac808.paper-reader`
 
 ## What the repository already provides
 
-- `publisher` in `package.json` is `paper-reader-lab`; the extension ID is derived from it.
+- `publisher` in `package.json` is `dirac808`; the extension ID is derived from it.
 - `license: MIT` plus a project `LICENSE`; upstream notices live in `THIRD_PARTY_NOTICES.md`.
 - `repository`, `homepage` and `bugs` point at GitHub, which the Marketplace uses for relative links.
 - A 128x128 PNG icon (`vscode-pdf.png`).
@@ -18,7 +18,7 @@ Extension ID: `paper-reader-lab.paper-reader`
 
 1. **Create the publisher.** Sign in at <https://marketplace.visualstudio.com/manage> with the
    Microsoft account that should own the extension, then choose **Create publisher**:
-   - ID: `paper-reader-lab`
+   - ID: `dirac808`
    - Name: `Paper Reader`
 
    The ID must match `publisher` in `package.json` exactly. Changing it later creates a different
@@ -51,8 +51,8 @@ npx vsce publish
 Marketplace URL. Verify afterwards:
 
 ```powershell
-code --install-extension paper-reader-lab.paper-reader --force
-npx vsce show paper-reader-lab.paper-reader
+code --install-extension dirac808.paper-reader --force
+npx vsce show dirac808.paper-reader
 ```
 
 ## Later releases

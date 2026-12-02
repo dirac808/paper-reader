@@ -600,3 +600,36 @@ Markdown 表格不携带列宽。可选载体有三种：编辑器本地状态�
 - 删除遗留的 `paper-reader-lab.paper-reader-1.6.0` 目录，避免再次出现「验证器/VS Code 读到旧版本」的问题（本地曾因残留 1.5.6 目录把已安装检查跑在旧包上）。
 - 复核：`code --list-extensions --show-versions` → `paper-reader-lab.paper-reader@1.6.1`；安装目录 `package.json` 版本 1.6.1；`media/markdown/codemirror.bundle.js` SHA256 `bfc3c5d7dfef5b457adef896b73610636db2c43e0b61d7d7db716c94172c6828`，与本地构建产物完全一致。
 - 清理 `/tmp/paper-reader-1.6.1.vsix`。
+
+## 2026-12-02：Marketplace 上架准备与 publisher 对齐
+
+用户尝试手动上传 VSIX 时被 Marketplace 拒绝：
+
+```
+Publisher ID 'paper-reader-lab' provided in the extension manifest should match
+the publisher ID 'dirac808' under which you are trying to publish this extension.
+```
+
+账号下实际创建的 publisher 是 `dirac808`。两种处理：新建 `paper-reader-lab` publisher，或把清单改成 `dirac808`。选择后者：与 GitHub 账号一致，不需要再走一次创建流程，且当时扩展尚未发布，ID 变更无历史负担。
+
+### 代码与配置
+
+- `package.json`：`publisher` 改为 `dirac808`，扩展 ID 变为 `dirac808.paper-reader`；同时补 `license: MIT`、`homepage`、`bugs`。
+- `src/markdownWysiwygProvider.ts`：`getExtension('paper-reader-lab.paper-reader')` 同步改为 `dirac808.paper-reader`。这处用 `|| 'unknown'` 兜底，错了不会报错，只会让版本号变成 `unknown`——属于「静默降级」类问题，必须一起改。
+- `src/test/suite/extension.test.ts`：`EXTENSION_ID` 同步。
+- `scripts/checkInstalledExtension.js`：安装目录按 `dirac808.paper-reader-<version>` 解析。
+- `README.md` / `PUBLISHING.md`：安装命令与发布步骤同步。
+- 许可证：新增项目 `LICENSE`（MIT，`Copyright (c) 2026 Paper Reader contributors`），原 `LICENSE` 里的 vscode-pdf / PDF.js 声明并入 `THIRD_PARTY_NOTICES.md`（与已有的 Office Viewer 声明合并）。
+- `.vscodeignore`：排除 `log.md`、`logs/**`、`PUBLISHING.md`、lint 配置；README 中的相对链接由 Marketplace 重写到 GitHub。
+
+### 打包与验证
+
+- `vsce package`：562 文件 / 5,985,743 字节，SHA256 `6dde4684db9e076da71e2331d7d5e4b81e86d143508e58b4441b469b7fe5b61e`。
+- 校验 VSIX 内 `extension/package.json`：publisher `dirac808`、version `1.6.1`、license `MIT`。
+- 本地卸载旧 ID `paper-reader-lab.paper-reader`，安装新包；删除残留目录；`code --list-extensions` 只剩 `dirac808.paper-reader@1.6.1`；已安装验证器 **22 项**通过。
+- `test:unit` / `test:docs` 通过。
+- GitHub Release `v1.6.1` 资产已替换为新构建（扩展 ID 变了，旧资产会让用户装出另一个 ID）。
+
+### 教训
+
+publisher 是扩展身份的一部分，`getExtension(...)`、安装目录解析、集成测试 ID 都必须与清单一致；这类字符串没有任何编译期检查，只能靠全局搜索和安装后验证兜住。

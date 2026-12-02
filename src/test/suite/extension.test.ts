@@ -10,7 +10,7 @@ type PdfWebviewStatus =
   | { state: 'ready'; pagesCount: number }
   | { state: 'error'; details: string };
 
-const EXTENSION_ID = 'paper-reader-lab.paper-reader';
+const EXTENSION_ID = 'dirac808.paper-reader';
 const EXPECTED_COMMANDS = [
   'dipe-paper-reader.openPdf',
   'dipe-paper-reader.openMarkdownWysiwyg',

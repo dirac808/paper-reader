@@ -13,7 +13,7 @@ const path = require("path");
 // worse than not running the check at all.
 const shippedVersion = require(path.join(__dirname, "..", "package.json")).version;
 const extensionsDir = path.join(process.env.USERPROFILE, ".vscode", "extensions");
-const installedRoot = path.join(extensionsDir, `paper-reader-lab.paper-reader-${shippedVersion}`);
+const installedRoot = path.join(extensionsDir, `dirac808.paper-reader-${shippedVersion}`);
 const extensionRoot = process.env.PAPER_READER_EXTENSION_ROOT || installedRoot;
 if (!fs.existsSync(extensionRoot)) {
   console.error(`Paper Reader ${shippedVersion} is not installed at ${installedRoot}`);

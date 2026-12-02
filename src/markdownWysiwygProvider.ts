@@ -353,7 +353,7 @@ export class MarkdownWysiwygProvider
       void webview.postMessage({ type, content: messageContent });
     };
     const extensionVersion = String(
-      vscode.extensions.getExtension('paper-reader-lab.paper-reader')
+      vscode.extensions.getExtension('dirac808.paper-reader')
         ?.packageJSON?.version || 'unknown'
     );
 
