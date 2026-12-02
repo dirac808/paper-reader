@@ -4,7 +4,7 @@ Paper Reader 是面向科研论文的 VS Code 阅读与编辑插件：阅读 PDF
 
 **MinerU 文档识别是核心功能之一。** Paper Reader 作为它在 VS Code 中的前端，负责选择论文、提供解析选项、启动本地解析或上传远端任务、展示进度、接收 Markdown 与图片、保存结果并衔接翻译和编辑。模型推理由独立部署的 MinerU 完成，VSIX 不包含 Python 环境或 MinerU 模型。
 
-当前稳定版：`1.6.1`。历史 bug、根因、五阶段重构与测试记录集中在 [log.md](log.md)。
+当前稳定版：`1.6.2`。历史 bug、根因、五阶段重构与测试记录集中在 [log.md](log.md)。
 
 ## 目录
 
@@ -26,10 +26,10 @@ Paper Reader 是面向科研论文的 VS Code 阅读与编辑插件：阅读 PDF
 
 ## 安装与开始使用
 
-1. 从 [Release](https://github.com/dirac808/paper-reader/releases/latest) 下载 `paper-reader-1.6.1.vsix`，在 VS Code 扩展面板选择 **Install from VSIX...**，或执行：
+1. 从 [Release](https://github.com/dirac808/paper-reader/releases/latest) 下载 `paper-reader-1.6.2.vsix`，在 VS Code 扩展面板选择 **Install from VSIX...**，或执行：
 
    ```bash
-   code --install-extension paper-reader-1.6.1.vsix --force
+   code --install-extension paper-reader-1.6.2.vsix --force
    ```
 
    也已发布到 [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=dirac808.paper-reader)：在扩展面板搜索 **Paper Reader**，或执行 `code --install-extension dirac808.paper-reader`。

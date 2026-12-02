@@ -709,3 +709,29 @@ dell 仍无法连接（`ssh: connect to host dell port 22: Connection timed out`
 ### 复盘
 
 上架卡点依次是：publisher 与清单不一致 → 图标复用上游（vscode-pdf）被拒 → 图标风格不像原生 → 校验排队。前两个都是「发布合规」问题，代码里看不出来；现在写进 README/PUBLISHING，下次发布只需升版本号。
+
+## 2026-12-02：侧边栏图标同步（1.6.2）
+
+用户反馈：市场安装后左侧活动栏图标仍是旧的。原因：**活动栏图标与市场图标是两套资源**。
+
+- 市场图标：`package.json` 的 `icon` → `icon.png`（列表卡片用）。
+- 活动栏图标：`contributes.viewsContainers.activitybar[].icon` → `media/paper-reader.svg`，之前一直是「文档 + 闪光」的旧图，与 `icon.png` 无关。
+
+### 修复
+
+- `media/paper-reader.svg` 换成 Codicon `book` 的官方路径（与 `icon.png` 同一字形），24×24，`fill="#C5C5C5"`，保持扩展原有配色约定；缩放 1.3125 居中。
+- 用无头 Edge 渲染 24/48/96px、深色与浅色两种背景确认字形正确（浅色主题下灰色偏淡，但与原图标一致；VS Code 活动栏还有 60% 非激活透明度）。
+- 由于 1.6.1 已发布，不能覆盖版本，升到 **1.6.2**：`package.json`、`package-lock.json`、README 版本与文件名、CHANGELOG 同步。
+
+### 验证
+
+- `test:unit` / `test:docs`（版本一致性 1.6.2）通过。
+- 打包 `paper-reader-1.6.2.vsix`：562 文件 / 5,999,098 字节，SHA256 `f4d8f419b734e4e2674513d819d86d2a9f6bb7e178e8f7fd52b273798a6ec12d`；VSIX 内 `extension/media/paper-reader.svg` 含 book 路径。
+- 本地安装 `dirac808.paper-reader@1.6.2`，安装目录 SVG 内容校验通过；已安装验证器 **22 项**通过。
+- 桌面副本 `AppData`? 否：`E:\Desktop\paper-reader-1.6.2.vsix`。
+
+### 待办
+
+- 市场更新：管理页 → Paper Reader → ⋯ → **Update** 上传 1.6.2（不是 New extension）。
+- 更新后需重载 VS Code 窗口，活动栏图标才会刷新（图标由工作台缓存）。
+- GitHub Release v1.6.2 与 dell 同步。

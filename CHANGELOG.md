@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.2 (2026/12/02)
+
+- Use the new book mark for the Activity Bar icon too. The sidebar still showed the old document-with-sparkle glyph, because the Activity Bar icon is a separate SVG (`media/paper-reader.svg`) from the Marketplace listing image. It is now the same Codicon book glyph, so the sidebar, the Marketplace tile and the icon inside the editor agree.
+
 ## 1.6.1 (2026/10/19)
 
 - Render inline marks inside table cells: `**bold**`, `*italic*` and `` `code` `` show as formatting at rest, and the cell switches to its Markdown source while it is being edited, so the caret still moves over plain text.
