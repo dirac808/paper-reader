@@ -10,7 +10,7 @@ Extension ID: `dirac808.paper-reader`
 - `publisher` in `package.json` is `dirac808`; the extension ID is derived from it.
 - `license: MIT` plus a project `LICENSE`; upstream notices live in `THIRD_PARTY_NOTICES.md`.
 - `repository`, `homepage` and `bugs` point at GitHub, which the Marketplace uses for relative links.
-- A 128x128 PNG icon (`vscode-pdf.png`).
+- A 256x256 PNG icon (`icon.png`), distinct from the upstream PDF viewer icon.
 - `README.md` and `CHANGELOG.md` are included in the package.
 - `npm run vscode:prepublish` compiles TypeScript and rebuilds the Markdown editor bundle.
 

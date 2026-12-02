@@ -28,7 +28,7 @@
     "codex",
     "mineru"
   ],
-  "icon": "vscode-pdf.png",
+  "icon": "icon.png",
   "activationEvents": [
     "onCustomEditor:dipe.paperReader",
     "onCommand:dipe-paper-reader.openPdf",

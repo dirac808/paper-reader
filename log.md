@@ -633,3 +633,25 @@ the publisher ID 'dirac808' under which you are trying to publish this extension
 ### 教训
 
 publisher 是扩展身份的一部分，`getExtension(...)`、安装目录解析、集成测试 ID 都必须与清单一致；这类字符串没有任何编译期检查，只能靠全局搜索和安装后验证兜住。
+
+## 2026-12-02（补充）：Marketplace 图标被拒与重制
+
+上传时微软返回：
+
+```
+The extension icon is too similar to an existing icon. Please use a more distinct icon and resubmit.
+```
+
+原因很直接：清单里的 `icon` 用的是 `vscode-pdf.png`，那是 **vscode-pdf 扩展的原始图标**（本项目内嵌了它的 PDF 阅读器）。市场按感知相似度查重，直接命中。
+
+### 处理
+
+- 用 Pillow 生成原创图标 `icon.png`（256×256）：深绿渐变圆角底、奶白纸张、折角、三条墨绿正文线、琥珀书签缎带。配色与构图与上游图标都不同，也与常见 PDF 图标（红/白）区分开。
+- 生成脚本保留为 `scripts/makeIcon.py`，图标可复现、可改色，不依赖设计工具。
+- 删除不再使用的 `vscode-pdf.png`；`package.json` 的 `icon` 改为 `icon.png`；`PUBLISHING.md` 同步。
+- 重新打包：562 文件 / 5,988,012 字节，SHA256 `4d5003170cfccf03af35b479b42ec1685cc7290aa172aa9ef869752461cb2416`；校验 VSIX 内 `extension/icon.png` 存在（9,076 字节）且 `package.json` 指向它。
+- 本地安装新包；GitHub Release `v1.6.1` 资产与桌面副本同步替换。
+
+### 教训
+
+「图标」是发布合规项，不是随便一张图：不能复用上游项目的图标，哪怕代码合法（MIT）。许可证允许再分发，不代表市场允许同图。仓库里放生成脚本比放一张来源不明的 PNG 更稳妥。
