@@ -78,3 +78,13 @@ Paper Reader includes PDF.js through the PDF viewer above.
 - Project: PDF.js
 - Source: https://github.com/mozilla/pdf.js
 - License: Apache-2.0 (see https://github.com/mozilla/pdf.js/blob/master/LICENSE)
+
+## Codicons
+
+The extension icon is rendered from the Codicon icon font that ships with VS Code,
+and the Markdown editor bundles the same font for its toolbar.
+
+- Project: VS Code Codicons
+- Source: https://github.com/microsoft/vscode-codicons
+- Copyright: Copyright (c) Microsoft Corporation
+- License: MIT (see https://github.com/microsoft/vscode-codicons/blob/main/LICENSE)

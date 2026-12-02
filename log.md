@@ -655,3 +655,25 @@ The extension icon is too similar to an existing icon. Please use a more distinc
 ### 教训
 
 「图标」是发布合规项，不是随便一张图：不能复用上游项目的图标，哪怕代码合法（MIT）。许可证允许再分发，不代表市场允许同图。仓库里放生成脚本比放一张来源不明的 PNG 更稳妥。
+
+## 2026-12-02（再补充）：图标改为 VS Code 原生线条风格
+
+用户反馈上一版图标「难看，不像是 VS Code 左侧栏原生图标」。确实：那是一张带阴影、渐变、插画式的图，而 VS Code 的图标语言是**扁平单色线条字形**。
+
+### 做法
+
+- 直接使用 VS Code 自带的 **Codicon** 字体（`media/markdown/codicons/codicon.ttf`，MIT）里的 `book` 字形。自带字体保证笔画比例与侧边栏图标完全一致，不靠手绘近似。
+- 配色：透明背景 + VS Code 蓝 `#007ACC` 描边，深/浅色主题下都成立，观感就是侧边栏图标。
+- 为降低与其它 book 图标撞脸的概率，字形下方加一条很短的琥珀色圆角下划线（`#E8A33D`），宽度 32%、高 4%，间距 2.8%。它是几何元素，不是插画。
+- 尺寸 512×512 RGBA；生成脚本 `scripts/makeIcon.py` 可复现（字形从字体渲染，无位图资产）。
+
+### 验证
+
+- `icon.png` 512×512 RGBA，11,728 字节；VSIX 内 `extension/icon.png` 同名同尺寸。
+- 64px 下仍清晰可辨（蓝书 + 琥珀下划线），符合小尺寸图标要求。
+- 重新打包 562 文件 / 5,989,562 字节，SHA256 `6d781e0ac634f5c0d5e5c1f7abb9434b37b44ba78907e0927bcb9df2424aaeb9`；本地安装、桌面副本、GitHub Release 资产均已同步。
+- `THIRD_PARTY_NOTICES.md` 补 Codicons 的 MIT 声明（图标与其字体同源）。
+
+### 取舍
+
+透明底图标在 Marketplace 卡片上会直接叠在浅色/深色背景上，这是「像原生图标」的代价；蓝色在两套主题下对比度都够用。若微软仍判定与某个 book 图标相似，下一步应改用更少见的 `notebook` 字形或加入更强的几何差异，而不是回到插画风格。
