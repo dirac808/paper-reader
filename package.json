@@ -2,7 +2,7 @@
   "name": "paper-reader",
   "displayName": "Paper Reader",
   "description": "A VS Code research paper reader with PDF viewing, Codex context actions, MinerU extraction, and AI translation.",
-  "version": "1.9.5",
+  "version": "1.9.6",
   "publisher": "dirac808",
   "license": "MIT",
   "homepage": "https://github.com/dirac808/paper-reader#readme",
@@ -206,18 +206,6 @@
           "command": "dipe-paper-reader.addSelectionToNotes",
           "when": "editorTextFocus && editorHasSelection && editorLangId == markdown",
           "group": "navigation"
-        }
-      ],
-      "editor/title": [
-        {
-          "command": "dipe-paper-reader.openMarkdownWysiwyg",
-          "when": "resourceExtname == '.md' || resourceExtname == '.markdown'",
-          "group": "navigation@-2"
-        },
-        {
-          "command": "dipe-paper-reader.openMarkdownTextPreview",
-          "when": "resourceExtname == '.md' || resourceExtname == '.markdown'",
-          "group": "navigation@-1"
         }
       ]
     },
