@@ -1076,3 +1076,33 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     font: 8px/10px var(--vscode-font-family, sans-serif);
     text-align: center;
 }
+
+/* 工具栏收起状态：整条收起，只留最右侧的切换按钮 */
+#paper-reader-toolbar-toggle {
+  margin-left: 2px;
+  flex: 0 0 24px;
+  width: 24px;
+}
+
+#paper-reader-shell.toolbar-collapsed {
+  grid-template-rows: 22px minmax(0, 1fr);
+}
+
+#paper-reader-shell.toolbar-collapsed #paper-reader-toolbar {
+  height: 22px;
+  justify-content: flex-end;
+  padding: 0 4px;
+  overflow: hidden;
+}
+
+#paper-reader-shell.toolbar-collapsed
+  #paper-reader-toolbar
+  > :not(#paper-reader-toolbar-toggle) {
+  display: none;
+}
+
+#paper-reader-shell.toolbar-collapsed #paper-reader-toolbar-toggle {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+}

@@ -3124,6 +3124,47 @@ const livePreview = ViewPlugin.fromClass(
 
 const root = document.getElementById('paper-reader-editor');
 const toolbar = document.getElementById('paper-reader-toolbar');
+
+// 工具栏收起 / 展开：收起后整条消失，只留最右侧的按钮，按钮图标变成向下的箭头。
+const shell = document.getElementById('paper-reader-shell');
+const toolbarToggle = document.getElementById('paper-reader-toolbar-toggle');
+const TOOLBAR_COLLAPSED_KEY = 'paper-reader-toolbar-collapsed';
+
+function applyToolbarCollapsed(collapsed) {
+  if (!shell || !toolbarToggle) return;
+  shell.classList.toggle('toolbar-collapsed', collapsed);
+  toolbarToggle.setAttribute('aria-expanded', String(!collapsed));
+  toolbarToggle.title = collapsed ? '展开工具栏' : '收起工具栏';
+  toolbarToggle.setAttribute('aria-label', toolbarToggle.title);
+  const icon = toolbarToggle.querySelector('.codicon');
+  if (icon) {
+    icon.classList.toggle('codicon-chevron-up', !collapsed);
+    icon.classList.toggle('codicon-chevron-down', collapsed);
+  }
+  if (collapsed) {
+    document.getElementById('paper-reader-font-panel')?.setAttribute('hidden', '');
+    document.getElementById('paper-reader-table-panel')?.setAttribute('hidden', '');
+  }
+}
+
+if (shell && toolbarToggle) {
+  let collapsed = false;
+  try {
+    collapsed = window.localStorage.getItem(TOOLBAR_COLLAPSED_KEY) === '1';
+  } catch {
+    collapsed = false;
+  }
+  applyToolbarCollapsed(collapsed);
+  toolbarToggle.addEventListener('click', () => {
+    collapsed = !collapsed;
+    try {
+      window.localStorage.setItem(TOOLBAR_COLLAPSED_KEY, collapsed ? '1' : '0');
+    } catch {
+      /* 存储不可用时只影响记忆，不影响功能 */
+    }
+    applyToolbarCollapsed(collapsed);
+  });
+}
 const outline = document.getElementById('paper-reader-outline');
 const menu = document.getElementById('paper-reader-context-menu');
 const fontPanel = document.getElementById('paper-reader-font-panel');
