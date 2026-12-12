@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.9.2 (2026/12/12)
+## 1.9.4 (2026/12/12)
 
 - Speak MinerU 4.x. The remote client now creates a JSON task, uploads the bytes to the returned URL and polls `/v1/tasks/{id}`; the health check probes `/v1/tiers`, since a 4.x server has no `/health`.
 - Submit every selected PDF in a single task, so the model is loaded once, and report per-file results in the configuration panel through the new **批量解析 PDF 为 Markdown** command.

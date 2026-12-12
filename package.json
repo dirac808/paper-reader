@@ -2,7 +2,7 @@
   "name": "paper-reader",
   "displayName": "Paper Reader",
   "description": "A VS Code research paper reader with PDF viewing, Codex context actions, MinerU extraction, and AI translation.",
-  "version": "1.9.2",
+  "version": "1.9.4",
   "publisher": "dirac808",
   "license": "MIT",
   "homepage": "https://github.com/dirac808/paper-reader#readme",
@@ -278,7 +278,7 @@
         "paper-reader.ai.model": {
           "markdownDescription": "OpenAI-compatible model for full PDF translation.",
           "type": "string",
-          "default": "deepseek-4.1-flash"
+          "default": "deepseek-flash"
         },
         "paper-reader.ai.translationPrompt": {
           "markdownDescription": "System prompt used for full PDF translation.",

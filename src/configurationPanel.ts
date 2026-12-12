@@ -56,8 +56,8 @@ const SETTINGS: SettingDefinition[] = [
     configurationKey: 'paper-reader.ai.model',
     label: 'AI Model',
     type: 'text',
-    defaultValue: 'deepseek-4.1-flash',
-    description: '推荐 deepseek-4.1-flash（当前默认）；备用 deepseek-v4-flash。',
+    defaultValue: 'deepseek-flash',
+    description: '可用值只有 deepseek-flash（快）与 deepseek-v4-pro（强）；填错会 400。',
   },
   {
     id: 'aiPrompt',

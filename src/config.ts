@@ -4,7 +4,7 @@ import * as vscode from 'vscode';
 
 export const DEFAULT_OUTPUT_DIRECTORY = 'paper-reader-output';
 export const DEFAULT_AI_BASE_URL = 'https://api.deepseek.com';
-export const DEFAULT_AI_MODEL = 'deepseek-4.1-flash';
+export const DEFAULT_AI_MODEL = 'deepseek-flash';
 export const DEFAULT_AI_TRANSLATION_CONCURRENCY = 6;
 export const DEFAULT_TRANSLATION_PROMPT = [
   '你是科研论文 Markdown 正文翻译引擎。',
@@ -34,6 +34,7 @@ export type StoredSettingValue = string | boolean | number;
 
 let storageFilePath: string | undefined;
 let storedSettingsCache: { [key: string]: StoredSettingValue } | undefined;
+let storedSettingsMtimeMs = -1;
 
 export function initializeConfigStorage(storageRoot: string): void {
   fs.mkdirSync(storageRoot, { recursive: true });
@@ -42,23 +43,33 @@ export function initializeConfigStorage(storageRoot: string): void {
 }
 
 function readStoredSettings(): { [key: string]: StoredSettingValue } {
-  if (storedSettingsCache) {
+  // 外部（脚本或多个窗口）改了文件也要生效：mtime 变了就重读。
+  let mtimeMs = -1;
+  if (storageFilePath && fs.existsSync(storageFilePath)) {
+    try {
+      mtimeMs = fs.statSync(storageFilePath).mtimeMs;
+    } catch {
+      mtimeMs = -1;
+    }
+  }
+  if (storedSettingsCache && mtimeMs === storedSettingsMtimeMs) {
     return storedSettingsCache;
   }
   if (!storageFilePath || !fs.existsSync(storageFilePath)) {
     storedSettingsCache = {};
+    storedSettingsMtimeMs = mtimeMs;
     return storedSettingsCache;
   }
-
   try {
-    const parsed = JSON.parse(fs.readFileSync(storageFilePath, 'utf8'));
+    const parsed = JSON.parse(fs.readFileSync(storageFilePath, "utf8"));
     storedSettingsCache =
-      parsed && typeof parsed === 'object'
+      parsed && typeof parsed === "object"
         ? (parsed as { [key: string]: StoredSettingValue })
         : {};
   } catch {
     storedSettingsCache = {};
   }
+  storedSettingsMtimeMs = mtimeMs;
   return storedSettingsCache;
 }
 
@@ -81,6 +92,11 @@ export function saveStoredSettings(values: {
   fs.writeFileSync(tempPath, JSON.stringify(nextSettings, null, 2), 'utf8');
   fs.renameSync(tempPath, storageFilePath);
   storedSettingsCache = nextSettings;
+    try {
+      storedSettingsMtimeMs = fs.statSync(storageFilePath).mtimeMs;
+    } catch {
+      storedSettingsMtimeMs = -1;
+    }
 }
 
 function getConfigValue<T>(
