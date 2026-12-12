@@ -102,3 +102,99 @@ export function normalizeMarkdownMathDelimiters(
     changedBlocks,
   };
 }
+
+/**
+ * 修复 MinerU 输出里错位的 `**` 强调标记。
+ *
+ * 背景：MinerU 按 PDF 的字体变化插入 `**`，经常出现
+ *   `... unknown n-qubit quantum** states`（断在词中间）
+ *   `**整段加粗** ... **然后又是整段**`（成对位置错乱）
+ * 这类标记在渲染时会让整段变成粗体、或者标记裸露出来。
+ *
+ * 规则（保守，宁可不加粗也不破坏版面）：
+ *   1. 逐行配对第 1/2、3/4… 个 `**`；
+ *   2. 配对跨度超过 MAX_EMPHASIS_SPAN 个字符的，视为块级噪声，去掉这对标记；
+ *   3. 落单的 `**` 直接去掉；
+ *   4. 围栏代码块内不处理。
+ */
+const MAX_EMPHASIS_SPAN = 40;
+
+export function repairEmphasisMarkers(markdown: string): {
+  markdown: string;
+  changedLines: number;
+} {
+  const { text, eol } = splitLineEnding(markdown);
+  const lines = text.split('\n');
+  let changedLines = 0;
+  let fence: string | undefined;
+
+  const repaired = lines.map((line) => {
+    const marker = getFenceMarker(line);
+    if (fence) {
+      if (marker && closesFence(line, fence)) {
+        fence = undefined;
+      }
+      return line;
+    }
+    if (marker) {
+      fence = marker;
+      return line;
+    }
+    if (!line.includes('**')) {
+      return line;
+    }
+
+    const positions: number[] = [];
+    for (let i = 0; i < line.length - 1; i += 1) {
+      if (line[i] === '*' && line[i + 1] === '*') {
+        positions.push(i);
+        i += 1;
+      }
+    }
+    if (!positions.length) {
+      return line;
+    }
+
+    const drop = new Set<number>();
+    // 一行里出现 6 个以上标记，基本是整块字体噪声，全部去掉
+    if (positions.length >= 6) {
+      for (const index of positions) {
+        drop.add(index);
+      }
+    }
+    for (let i = 0; i + 1 < positions.length; i += 2) {
+      const start = positions[i];
+      const end = positions[i + 1];
+      // 跨度太大说明这是"整块加粗"的字体噪声，去掉
+      if (end - start - 2 > MAX_EMPHASIS_SPAN) {
+        drop.add(start);
+        drop.add(end);
+      }
+    }
+    // 落单的标记直接去掉
+    if (positions.length % 2 === 1) {
+      drop.add(positions[positions.length - 1]);
+    }
+    if (!drop.size) {
+      return line;
+    }
+
+    let output = '';
+    let cursor = 0;
+    for (const index of positions) {
+      output += line.slice(cursor, index);
+      if (!drop.has(index)) {
+        output += '**';
+      }
+      cursor = index + 2;
+    }
+    output += line.slice(cursor);
+    changedLines += 1;
+    return output;
+  });
+
+  return {
+    markdown: repaired.join('\n').replace(/\n/g, eol),
+    changedLines,
+  };
+}

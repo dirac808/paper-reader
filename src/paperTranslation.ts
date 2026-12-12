@@ -9,6 +9,7 @@ import {
 } from './deepSeekClient';
 import { getConfiguredOutputRoot, getStoredSettingValue } from './config';
 import { openMarkdownWysiwyg } from './markdownWysiwygProvider';
+import { repairEmphasisMarkers } from './markdownCleanup';
 import { runRemoteMinerU, runRemoteMinerUBatch } from './minerURemoteClient';
 
 type ExtractResult = {
@@ -483,7 +484,9 @@ async function extractMarkdownWithMinerU(
       pdfStem
     );
     return {
-      markdown: await fs.promises.readFile(markdownPath, 'utf8'),
+      markdown: repairEmphasisMarkers(
+        await fs.promises.readFile(markdownPath, 'utf8')
+      ).markdown,
       markdownPath,
       temporaryDirectory: outputDir,
       source: 'MinerU',
@@ -855,7 +858,9 @@ export async function batchParsePdfsToMarkdown(
             await collectMarkdownFiles(item.outputDirectory),
             stem
           );
-          const markdown = await fs.promises.readFile(markdownPath, 'utf8');
+          const markdown = repairEmphasisMarkers(
+            await fs.promises.readFile(markdownPath, 'utf8')
+          ).markdown;
           const extraction: MarkdownExtraction = {
             markdown,
             markdownPath,

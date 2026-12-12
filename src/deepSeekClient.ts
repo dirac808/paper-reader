@@ -592,6 +592,7 @@ function buildMarkdownTranslationMessages(
     'Each output item must be shaped like {"id":"S0","translation":"..."}.',
     'Preserve placeholders such as {{PAPER_READER_INLINE_KEEP_0}} and {{PAPER_READER_KEEP_BLOCK_0}} exactly.',
     'Do not translate placeholders, variable names, abbreviations, citations, or numbers.',
+    'Keep any existing Markdown emphasis markers (**) exactly where they are; never add, remove or move them.',
     retryReason ? `Previous response was invalid: ${retryReason}` : '',
   ]
     .filter(Boolean)
