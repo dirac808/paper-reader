@@ -38,8 +38,8 @@ const SETTINGS: SettingDefinition[] = [
   {
     id: 'aiApiKey',
     configurationKey: 'paper-reader.ai.apiKey',
-    label: 'AI API Key',
-    type: 'password',
+    label: 'AI API Key（明文显示）',
+    type: 'text',
     defaultValue: '',
   },
   {
@@ -76,8 +76,8 @@ const SETTINGS: SettingDefinition[] = [
   {
     id: 'selectionApiKey',
     configurationKey: 'paper-reader.selectionTranslation.apiKey',
-    label: 'Selection API Key',
-    type: 'password',
+    label: 'Selection API Key（明文显示）',
+    type: 'text',
     defaultValue: '',
   },
   {
@@ -364,6 +364,10 @@ async function saveSettingValues(values: {
 }): Promise<void> {
   const storedValues: { [key: string]: StoredSettingValue } = {};
   for (const setting of SETTINGS) {
+    if (!(setting.id in values)) {
+      // 隐藏字段没有提交值：保持原状，不要重置成默认值
+      continue;
+    }
     const nextValue = values[setting.id];
     const valueToSave =
       nextValue === undefined ? setting.defaultValue : nextValue;
@@ -374,6 +378,10 @@ async function saveSettingValues(values: {
 
   const settingWriteErrors: string[] = [];
   for (const setting of SETTINGS) {
+    if (!(setting.configurationKey in storedValues)) {
+      // 本次未提交的字段不写回，避免被重置
+      continue;
+    }
     const valueToSave = storedValues[setting.configurationKey];
     try {
       await vscode.workspace
@@ -652,6 +660,10 @@ function getHtml(webview: vscode.Webview): string {
       const values = {};
       for (const setting of definitions) {
         const element = document.getElementById(setting.id);
+        if (!element) {
+          // 该字段在当前模式下被隐藏，跳过而不是报错
+          continue;
+        }
         if (setting.type === 'checkbox') {
           values[setting.id] = element.checked;
         } else if (setting.type === 'number') {
@@ -701,8 +713,10 @@ function getHtml(webview: vscode.Webview): string {
         applyValues(event.data.values || {});
         vscode.setState({ values: event.data.values || {} });
         status.textContent = 'Saved.';
+        status.scrollIntoView({ block: 'nearest' });
       } else if (event.data.command === 'saveFailed') {
         status.textContent = 'Save failed: ' + (event.data.error || 'unknown error');
+        status.scrollIntoView({ block: 'nearest' });
       } else if (event.data.command === 'settings') {
         applyValues(event.data.values || {});
         vscode.setState({ values: event.data.values || {} });
