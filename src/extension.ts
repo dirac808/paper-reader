@@ -9,13 +9,14 @@ import {
   ConfigurationPanel,
   ConfigurationViewProvider,
 } from './configurationPanel';
-import { initializeConfigStorage } from './config';
+import { getStoredSettingValue, initializeConfigStorage } from './config';
 import { runSelfCheck } from './diagnostics';
 import { GraphPanel } from './graphPanel';
 import { NotesPanel } from './notesPanel';
 import { NoteStore } from './noteStore';
 import {
   batchParsePdfsToMarkdown,
+  BatchParseResult,
   translatePdfToMarkdownWindow,
 } from './paperTranslation';
 import { PdfCustomProvider } from './pdfProvider';
@@ -525,6 +526,7 @@ async function runBatchParse(initial: vscode.Uri[]): Promise<void> {
     }
     picked = chosen;
   }
+  let succeeded: BatchParseResult[] = [];
   try {
     await vscode.window.withProgress(
       {
@@ -538,7 +540,7 @@ async function runBatchParse(initial: vscode.Uri[]): Promise<void> {
           (message) => progress.report({ message }),
           cancellation
         );
-        const succeeded = results.filter((result) => result.markdownPath);
+        succeeded = results.filter((result) => result.markdownPath);
         const failed = results.filter((result) => result.error);
         if (!succeeded.length) {
           vscode.window.showErrorMessage(
@@ -569,6 +571,29 @@ async function runBatchParse(initial: vscode.Uri[]): Promise<void> {
     vscode.window.showErrorMessage(
       `批量解析失败：${error instanceof Error ? error.message : String(error)}`
     );
+    return;
+  }
+
+  const translateAfter =
+    getStoredSettingValue<boolean>("paper-reader.batch.translate") === true;
+  if (!translateAfter || !succeeded.length) {
+    return;
+  }
+  for (const result of succeeded) {
+    try {
+      // 批量已写好 Markdown，翻译会命中缓存，不会重复跑 MinerU。
+      // eslint-disable-next-line no-await-in-loop
+      await translatePdfToMarkdownWindow(result.resource);
+    } catch (error) {
+      if (isCancellationError(error)) {
+        return;
+      }
+      vscode.window.showWarningMessage(
+        `翻译失败（${path.basename(result.resource.fsPath)}）：${
+          error instanceof Error ? error.message : String(error)
+        }`
+      );
+    }
   }
 }
 

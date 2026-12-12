@@ -109,6 +109,14 @@ const SETTINGS: SettingDefinition[] = [
     defaultValue: 'paper-reader-output',
   },
   {
+    id: 'batchTranslate',
+    configurationKey: 'paper-reader.batch.translate',
+    label: '批量解析后自动翻译',
+    type: 'checkbox',
+    defaultValue: false,
+    description: '开启后，批量解析完成的每篇 PDF 会继续用 AI 模型翻成中文（会产生 API 调用）。',
+  },
+  {
     id: 'mineruExecutable',
     configurationKey: 'paper-reader.mineru.executable',
     label: 'MinerU Executable',
@@ -290,6 +298,11 @@ const SECTIONS: { title: string; hint?: string; ids: string[] }[] = [
       'mineruRenderThreads',
       'mineruProcessingWindowSize',
     ],
+  },
+  {
+    title: '批量处理',
+    hint: '批量解析默认只做 PDF → Markdown；勾选下面的开关才会继续翻译。',
+    ids: ['batchTranslate'],
   },
   {
     title: '翻译模型',
