@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.0 (2026/12/12)
+
+- Speak MinerU 4.x. The remote client now creates a JSON task, uploads the bytes to the returned URL and polls `/v1/tasks/{id}`; the health check probes `/v1/tiers`, since a 4.x server has no `/health`.
+- Submit every selected PDF in a single task, so the model is loaded once, and report per-file results in the configuration panel through the new **批量解析 PDF 为 Markdown** command.
+- Default `mineru.apiUrl` to the t410 tailnet address (`http://100.104.70.99:8003/`), which forwards to the A100 on Quanta, and add a `mineru.tier` setting for the four 4.x tiers.
+- Group the configuration panel by topic, add a one-line hint under the settings that changed behaviour, and add a **测试 MinerU 连接** button that reports the server version and round-trip time.
+- Default the translation model to `deepseek-4.1-flash`.
 ## 1.6.2 (2026/12/02)
 
 - Use the new book mark for the Activity Bar icon too. The sidebar still showed the old document-with-sparkle glyph, because the Activity Bar icon is a separate SVG (`media/paper-reader.svg`) from the Marketplace listing image. It is now the same Codicon book glyph, so the sidebar, the Marketplace tile and the icon inside the editor agree.

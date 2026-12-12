@@ -198,18 +198,15 @@ async function testRemoteMinerUHealthAndUrlSafety() {
   );
 
   const server = http.createServer((request, response) => {
-    if (request.url !== "/health") {
+    if (request.url !== "/v1/tiers") {
       response.writeHead(404).end();
       return;
     }
     response.writeHead(200, { "content-type": "application/json" });
     response.end(
       JSON.stringify({
-        status: "healthy",
-        version: "3.4.0",
-        protocol_version: 2,
-        queued_tasks: 1,
-        processing_tasks: 2,
+        version: "4.4.4",
+        tiers: ["flash", "basic", "standard", "advanced"],
       })
     );
   });
@@ -220,10 +217,10 @@ async function testRemoteMinerUHealthAndUrlSafety() {
       `http://127.0.0.1:${address.port}`
     );
     assert.deepStrictEqual(health, {
-      version: "3.4.0",
-      protocolVersion: 2,
-      queuedTasks: 1,
-      processingTasks: 2,
+      version: "4.4.4",
+      protocolVersion: 4,
+      queuedTasks: 0,
+      processingTasks: 0,
     });
   } finally {
     await new Promise((resolve) => server.close(resolve));

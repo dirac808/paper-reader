@@ -936,3 +936,9 @@ export async function runRemoteMinerUBatch(
   }
   return results;
 }
+
+/** 仅供单元测试使用的内部函数出口。 */
+export const testingHooks = {
+  normalizeApiUrl,
+  safeArchiveTarget,
+};

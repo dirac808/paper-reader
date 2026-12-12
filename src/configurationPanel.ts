@@ -9,6 +9,7 @@ import {
   StoredSettingValue,
 } from './config';
 import { runSelfCheck } from './diagnostics';
+import { checkRemoteMinerU } from './minerURemoteClient';
 
 type SettingValue = string | boolean | number;
 
@@ -19,6 +20,8 @@ type SettingDefinition = {
   type: 'text' | 'password' | 'textarea' | 'checkbox' | 'number' | 'select';
   defaultValue: SettingValue;
   options?: string[];
+  /** 字段下方的一行说明，用于讲清楚默认值和适用场景。 */
+  description?: string;
 };
 
 type ConfigurationMessage = {
@@ -45,13 +48,16 @@ const SETTINGS: SettingDefinition[] = [
     label: 'AI Base URL',
     type: 'text',
     defaultValue: 'https://api.deepseek.com',
+    description:
+      'OpenAI 兼容端点。用官方 DeepSeek 就保持默认；走自建中转则填中转地址。',
   },
   {
     id: 'aiModel',
     configurationKey: 'paper-reader.ai.model',
     label: 'AI Model',
     type: 'text',
-    defaultValue: 'deepseek-v4-flash',
+    defaultValue: 'deepseek-4.1-flash',
+    description: '推荐 deepseek-4.1-flash（当前默认）；备用 deepseek-v4-flash。',
   },
   {
     id: 'aiPrompt',
@@ -157,9 +163,21 @@ const SETTINGS: SettingDefinition[] = [
   {
     id: 'mineruApiUrl',
     configurationKey: 'paper-reader.mineru.apiUrl',
-    label: 'MinerU API URL',
+    label: 'MinerU API URL (4.x)',
     type: 'text',
-    defaultValue: '',
+    defaultValue: 'http://100.104.70.99:8003/',
+    description:
+      '默认经 t410 转发到 Quanta 的 A100。留空则退回本机 mineru CLI。',
+  },
+  {
+    id: 'mineruTier',
+    configurationKey: 'paper-reader.mineru.tier',
+    label: 'MinerU Tier',
+    type: 'select',
+    defaultValue: 'standard',
+    options: ['flash', 'basic', 'standard', 'advanced'],
+    description:
+      'standard = 小模型 + VLM，质量与速度最均衡；flash 最快，advanced 最慢。',
   },
   {
     id: 'mineruLang',
@@ -239,6 +257,58 @@ const SETTINGS: SettingDefinition[] = [
     label: 'Fallback to PDF.js',
     type: 'checkbox',
     defaultValue: false,
+  },
+];
+
+// 面板分组：按主题排列，MinerU 放在最前面，因为远程解析是当前的主要路径。
+const SECTIONS: { title: string; hint?: string; ids: string[] }[] = [
+  {
+    title: 'MinerU 远程解析',
+    hint: '默认把 PDF 上传到 t410，再由 Quanta 的 A100 解析；本机不需要 Python/CUDA/模型。',
+    ids: [
+      'mineruApiUrl',
+      'mineruTier',
+      'mineruMethod',
+      'mineruLang',
+      'mineruFormula',
+      'mineruTable',
+      'mineruImageAnalysis',
+      'mineruFallbackToPdfJs',
+    ],
+  },
+  {
+    title: '本地 MinerU（可选）',
+    hint: '仅当上面 API URL 留空时生效。',
+    ids: [
+      'mineruExecutable',
+      'mineruBackend',
+      'mineruEffort',
+      'mineruModelSource',
+      'mineruProxyUrl',
+      'mineruDevice',
+      'mineruCudaDevice',
+      'mineruRenderThreads',
+      'mineruProcessingWindowSize',
+    ],
+  },
+  {
+    title: '翻译模型',
+    hint: '全文翻译与划词翻译分别配置；划词项留空则继承全文的 key/baseUrl/model。',
+    ids: [
+      'aiApiKey',
+      'aiBaseUrl',
+      'aiModel',
+      'aiTranslationConcurrency',
+      'aiPrompt',
+      'selectionApiKey',
+      'selectionBaseUrl',
+      'selectionModel',
+      'selectionPrompt',
+    ],
+  },
+  {
+    title: '输出',
+    ids: ['outputDirectory'],
   },
 ];
 
@@ -337,17 +407,20 @@ async function saveSettingValues(values: {
 function renderField(setting: SettingDefinition, value: SettingValue): string {
   const id = escapeHtml(setting.id);
   const label = escapeHtml(setting.label);
+  const hint = setting.description
+    ? `<small class="hint">${escapeHtml(setting.description)}</small>`
+    : '';
 
   if (setting.type === 'checkbox') {
     return `<label class="check"><input id="${id}" type="checkbox" ${
       value ? 'checked' : ''
-    } /> <span>${label}</span></label>`;
+    } /> <span>${label}</span></label>${hint}`;
   }
 
   if (setting.type === 'textarea') {
     return `<label><span>${label}</span><textarea id="${id}" rows="5">${escapeHtml(
       String(value)
-    )}</textarea></label>`;
+    )}</textarea>${hint}</label>`;
   }
 
   if (setting.type === 'select') {
@@ -359,20 +432,56 @@ function renderField(setting: SettingDefinition, value: SettingValue): string {
           }>${escapeHtml(option)}</option>`
       )
       .join('');
-    return `<label><span>${label}</span><select id="${id}">${options}</select></label>`;
+    return `<label><span>${label}</span><select id="${id}">${options}</select>${hint}</label>`;
   }
 
   return `<label><span>${label}</span><input id="${id}" type="${
     setting.type
-  }" value="${escapeHtml(String(value))}" /></label>`;
+  }" value="${escapeHtml(String(value))}" />${hint}</label>`;
+}
+
+function renderSections(values: { [id: string]: SettingValue }): string {
+  const byId = new Map(SETTINGS.map((setting) => [setting.id, setting]));
+  const placed = new Set<string>();
+  const blocks: string[] = [];
+
+  for (const section of SECTIONS) {
+    const fields = section.ids
+      .map((id) => byId.get(id))
+      .filter((setting): setting is SettingDefinition => Boolean(setting))
+      .map((setting) => {
+        placed.add(setting.id);
+        return renderField(setting, values[setting.id]);
+      });
+    if (!fields.length) {
+      continue;
+    }
+    const hint = section.hint
+      ? `<p class="section-hint">${escapeHtml(section.hint)}</p>`
+      : '';
+    blocks.push(
+      `<section><h2>${escapeHtml(section.title)}</h2>${hint}<div class="grid">${fields.join(
+        '\n'
+      )}</div></section>`
+    );
+  }
+
+  const leftovers = SETTINGS.filter((setting) => !placed.has(setting.id));
+  if (leftovers.length) {
+    blocks.push(
+      `<section><h2>其他</h2><div class="grid">${leftovers
+        .map((setting) => renderField(setting, values[setting.id]))
+        .join('\n')}</div></section>`
+    );
+  }
+
+  return blocks.join('\n');
 }
 
 function getHtml(webview: vscode.Webview): string {
   const nonce = getNonce();
   const values = getSettingValues();
-  const fields = SETTINGS.map((setting) =>
-    renderField(setting, values[setting.id])
-  ).join('\n');
+  const sections = renderSections(values);
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -400,6 +509,31 @@ function getHtml(webview: vscode.Webview): string {
       grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
       gap: 14px 18px;
       max-width: 980px;
+    }
+    section {
+      margin-bottom: 22px;
+    }
+    section h2 {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--vscode-descriptionForeground);
+      margin: 0 0 4px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--vscode-panel-border, rgba(128,128,128,0.25));
+    }
+    .section-hint {
+      margin: 0 0 12px;
+      font-size: 12px;
+      color: var(--vscode-descriptionForeground);
+      max-width: 980px;
+    }
+    .hint {
+      display: block;
+      font-size: 11px;
+      line-height: 1.4;
+      color: var(--vscode-descriptionForeground);
     }
     label {
       display: flex;
@@ -460,9 +594,10 @@ function getHtml(webview: vscode.Webview): string {
 </head>
 <body>
   <h1>Paper Reader Configuration</h1>
-  <div class="grid">${fields}</div>
+  ${sections}
   <div class="actions">
     <button id="save">Save</button>
+    <button id="testMineru" class="secondary">测试 MinerU 连接</button>
     <button id="selfCheck" class="secondary">Self Check</button>
     <button id="settings" class="secondary">Open VS Code Settings</button>
   </div>
@@ -509,6 +644,10 @@ function getHtml(webview: vscode.Webview): string {
       vscode.postMessage({ command: 'selfCheck' });
       status.textContent = 'Running self check...';
     });
+    document.getElementById('testMineru').addEventListener('click', () => {
+      vscode.postMessage({ command: 'testMineru', values: collectValues() });
+      status.textContent = '正在连接 MinerU…';
+    });
     document.getElementById('settings').addEventListener('click', () => {
       vscode.postMessage({ command: 'openSettings' });
     });
@@ -522,6 +661,8 @@ function getHtml(webview: vscode.Webview): string {
       } else if (event.data.command === 'settings') {
         applyValues(event.data.values || {});
         vscode.setState({ values: event.data.values || {} });
+      } else if (event.data.command === 'mineruTestResult') {
+        status.textContent = event.data.message || '';
       }
     });
     const previousState = vscode.getState();
@@ -567,6 +708,36 @@ async function handleConfigurationMessage(
     }
   } else if (message.command === 'selfCheck') {
     await runSelfCheck();
+  } else if (message.command === 'testMineru') {
+    const fromForm = String(
+      (message.values && message.values.mineruApiUrl) || ''
+    ).trim();
+    const stored = String(
+      getStoredSettingValue<string>('paper-reader.mineru.apiUrl') || ''
+    ).trim();
+    const apiUrl = fromForm || stored;
+    if (!apiUrl) {
+      await webview.postMessage({
+        command: 'mineruTestResult',
+        message: 'MinerU API URL 为空 —— 当前会走本机 CLI 模式。',
+      });
+      return;
+    }
+    try {
+      const started = Date.now();
+      const health = await checkRemoteMinerU(apiUrl);
+      await webview.postMessage({
+        command: 'mineruTestResult',
+        message: `✅ 已连接 MinerU ${health.version}，耗时 ${Date.now() - started} ms`,
+      });
+    } catch (error) {
+      await webview.postMessage({
+        command: 'mineruTestResult',
+        message: `❌ 连接失败：${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      });
+    }
   } else if (message.command === 'openSettings') {
     await vscode.commands.executeCommand(
       'workbench.action.openSettings',
