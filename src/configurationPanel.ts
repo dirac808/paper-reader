@@ -182,7 +182,7 @@ const SETTINGS: SettingDefinition[] = [
   {
     id: 'mineruLang',
     configurationKey: 'paper-reader.mineru.lang',
-    label: 'MinerU OCR Language',
+    label: 'MinerU OCR Language（仅本地）',
     type: 'select',
     defaultValue: '',
     options: [
@@ -269,7 +269,6 @@ const SECTIONS: { title: string; hint?: string; ids: string[] }[] = [
       'mineruApiUrl',
       'mineruTier',
       'mineruMethod',
-      'mineruLang',
       'mineruFormula',
       'mineruTable',
       'mineruImageAnalysis',
@@ -282,6 +281,7 @@ const SECTIONS: { title: string; hint?: string; ids: string[] }[] = [
     ids: [
       'mineruExecutable',
       'mineruBackend',
+      'mineruLang',
       'mineruEffort',
       'mineruModelSource',
       'mineruProxyUrl',
@@ -440,7 +440,24 @@ function renderField(setting: SettingDefinition, value: SettingValue): string {
   }" value="${escapeHtml(String(value))}" />${hint}</label>`;
 }
 
+// 这些选项只在「本地 CLI 模式」生效；配置了远程 API 后它们不再影响任何结果，
+// 因此远程模式下隐藏，避免用户以为调了有用。
+const LOCAL_ONLY_IDS = [
+  'mineruLang',
+  'mineruExecutable',
+  'mineruBackend',
+  'mineruEffort',
+  'mineruModelSource',
+  'mineruProxyUrl',
+  'mineruDevice',
+  'mineruCudaDevice',
+  'mineruRenderThreads',
+  'mineruProcessingWindowSize',
+];
+
 function renderSections(values: { [id: string]: SettingValue }): string {
+  const remoteMode = String(values.mineruApiUrl || '').trim().length > 0;
+  const hidden = new Set(remoteMode ? LOCAL_ONLY_IDS : []);
   const byId = new Map(SETTINGS.map((setting) => [setting.id, setting]));
   const placed = new Set<string>();
   const blocks: string[] = [];
@@ -449,11 +466,19 @@ function renderSections(values: { [id: string]: SettingValue }): string {
     const fields = section.ids
       .map((id) => byId.get(id))
       .filter((setting): setting is SettingDefinition => Boolean(setting))
+      .filter((setting) => !hidden.has(setting.id))
       .map((setting) => {
         placed.add(setting.id);
         return renderField(setting, values[setting.id]);
       });
     if (!fields.length) {
+      if (section.ids.some((id) => hidden.has(id))) {
+        blocks.push(
+          `<section><h2>${escapeHtml(
+            section.title
+          )}</h2><p class="section-hint">远程模式已启用：这些本地选项当前不起作用，已隐藏。清空 MinerU API URL 后会重新出现。</p></section>`
+        );
+      }
       continue;
     }
     const hint = section.hint
@@ -466,7 +491,9 @@ function renderSections(values: { [id: string]: SettingValue }): string {
     );
   }
 
-  const leftovers = SETTINGS.filter((setting) => !placed.has(setting.id));
+  const leftovers = SETTINGS.filter(
+    (setting) => !placed.has(setting.id) && !hidden.has(setting.id)
+  );
   if (leftovers.length) {
     blocks.push(
       `<section><h2>其他</h2><div class="grid">${leftovers
