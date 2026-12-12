@@ -490,68 +490,14 @@ export function activate(
   context.subscriptions.push(
     vscode.commands.registerCommand(
       'dipe-paper-reader.batchParsePdfs',
-      async () => {
-        const picked = await vscode.window.showOpenDialog({
-          canSelectMany: true,
-          canSelectFiles: true,
-          canSelectFolders: false,
-          openLabel: '解析为 Markdown',
-          filters: { 'PDF 文件': ['pdf'] },
-        });
-        if (!picked || !picked.length) {
-          return;
-        }
-        try {
-          await vscode.window.withProgress(
-            {
-              location: vscode.ProgressLocation.Notification,
-              title: `Paper Reader 批量解析 ${picked.length} 个 PDF`,
-              cancellable: true,
-            },
-            async (progress, cancellation) => {
-              const results = await batchParsePdfsToMarkdown(
-                picked,
-                (message) => progress.report({ message }),
-                cancellation
-              );
-              const succeeded = results.filter(
-                (result) => result.markdownPath
-              );
-              const failed = results.filter((result) => result.error);
-              if (!succeeded.length) {
-                vscode.window.showErrorMessage(
-                  `批量解析失败：${failed
-                    .map(
-                      (result) =>
-                        `${path.basename(result.resource.fsPath)} - ${
-                          result.error
-                        }`
-                    )
-                    .join('；')}`
-                );
-                return;
-              }
-              const message = `批量解析完成：成功 ${succeeded.length} 个${
-                failed.length ? `，失败 ${failed.length} 个` : ''
-              }`;
-              if (failed.length) {
-                vscode.window.showWarningMessage(message);
-              } else {
-                vscode.window.showInformationMessage(message);
-              }
-            }
-          );
-        } catch (error) {
-          if (isCancellationError(error)) {
-            vscode.window.showInformationMessage('批量解析已取消。');
-            return;
-          }
-          vscode.window.showErrorMessage(
-            `批量解析失败：${
-              error instanceof Error ? error.message : String(error)
-            }`
-          );
-        }
+      async (resource?: vscode.Uri, resources?: vscode.Uri[]) => {
+        const initial =
+          resources && resources.length
+            ? resources
+            : resource
+              ? [resource]
+              : [];
+        await runBatchParse(initial);
       }
     )
   );
@@ -559,6 +505,71 @@ export function activate(
   return {
     extendMarkdownIt: extendMarkdownItWithMath,
   };
+}
+
+/** 批量解析：可从面板按钮、命令面板或多选右键进入。 */
+async function runBatchParse(initial: vscode.Uri[]): Promise<void> {
+  let picked = initial.filter((uri) =>
+    uri.fsPath.toLowerCase().endsWith(".pdf")
+  );
+  if (!picked.length) {
+    const chosen = await vscode.window.showOpenDialog({
+      canSelectMany: true,
+      canSelectFiles: true,
+      canSelectFolders: false,
+      openLabel: "解析为 Markdown",
+      filters: { "PDF 文件": ["pdf"] },
+    });
+    if (!chosen || !chosen.length) {
+      return;
+    }
+    picked = chosen;
+  }
+  try {
+    await vscode.window.withProgress(
+      {
+        location: vscode.ProgressLocation.Notification,
+        title: `Paper Reader 批量解析 ${picked.length} 个 PDF`,
+        cancellable: true,
+      },
+      async (progress, cancellation) => {
+        const results = await batchParsePdfsToMarkdown(
+          picked,
+          (message) => progress.report({ message }),
+          cancellation
+        );
+        const succeeded = results.filter((result) => result.markdownPath);
+        const failed = results.filter((result) => result.error);
+        if (!succeeded.length) {
+          vscode.window.showErrorMessage(
+            `批量解析失败：${failed
+              .map(
+                (result) =>
+                  `${path.basename(result.resource.fsPath)} - ${result.error}`
+              )
+              .join("；")}`
+          );
+          return;
+        }
+        const message = `批量解析完成：成功 ${succeeded.length} 个${
+          failed.length ? `，失败 ${failed.length} 个` : ""
+        }`;
+        if (failed.length) {
+          vscode.window.showWarningMessage(message);
+        } else {
+          vscode.window.showInformationMessage(message);
+        }
+      }
+    );
+  } catch (error) {
+    if (isCancellationError(error)) {
+      vscode.window.showInformationMessage("批量解析已取消。");
+      return;
+    }
+    vscode.window.showErrorMessage(
+      `批量解析失败：${error instanceof Error ? error.message : String(error)}`
+    );
+  }
 }
 
 export function deactivate(): void {}

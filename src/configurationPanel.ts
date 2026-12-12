@@ -624,6 +624,7 @@ function getHtml(webview: vscode.Webview): string {
   ${sections}
   <div class="actions">
     <button id="save">Save</button>
+    <button id="batchParse" class="secondary">批量解析 PDF</button>
     <button id="testMineru" class="secondary">测试 MinerU 连接</button>
     <button id="selfCheck" class="secondary">Self Check</button>
     <button id="settings" class="secondary">Open VS Code Settings</button>
@@ -670,6 +671,10 @@ function getHtml(webview: vscode.Webview): string {
     document.getElementById('selfCheck').addEventListener('click', () => {
       vscode.postMessage({ command: 'selfCheck' });
       status.textContent = 'Running self check...';
+    });
+    document.getElementById('batchParse').addEventListener('click', () => {
+      vscode.postMessage({ command: 'batchParse' });
+      status.textContent = '请在弹出的对话框中选择多个 PDF…';
     });
     document.getElementById('testMineru').addEventListener('click', () => {
       vscode.postMessage({ command: 'testMineru', values: collectValues() });
@@ -735,6 +740,8 @@ async function handleConfigurationMessage(
     }
   } else if (message.command === 'selfCheck') {
     await runSelfCheck();
+  } else if (message.command === 'batchParse') {
+    await vscode.commands.executeCommand('dipe-paper-reader.batchParsePdfs');
   } else if (message.command === 'testMineru') {
     const fromForm = String(
       (message.values && message.values.mineruApiUrl) || ''
