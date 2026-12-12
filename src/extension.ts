@@ -575,7 +575,10 @@ async function runBatchParse(initial: vscode.Uri[]): Promise<void> {
   }
 
   const translateAfter =
-    getStoredSettingValue<boolean>("paper-reader.batch.translate") === true;
+    getStoredSettingValue<boolean>("paper-reader.batch.translate") ??
+    vscode.workspace
+      .getConfiguration()
+      .get<boolean>("paper-reader.batch.translate", true);
   if (!translateAfter || !succeeded.length) {
     return;
   }

@@ -113,8 +113,8 @@ const SETTINGS: SettingDefinition[] = [
     configurationKey: 'paper-reader.batch.translate',
     label: '批量解析后自动翻译',
     type: 'checkbox',
-    defaultValue: false,
-    description: '开启后，批量解析完成的每篇 PDF 会继续用 AI 模型翻成中文（会产生 API 调用）。',
+    defaultValue: true,
+    description: '默认开启：批量解析完成后继续用 AI 模型翻成中文（会消耗 API 额度）；关掉则只产出 Markdown。',
   },
   {
     id: 'mineruExecutable',

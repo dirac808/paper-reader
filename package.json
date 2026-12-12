@@ -2,7 +2,7 @@
   "name": "paper-reader",
   "displayName": "Paper Reader",
   "description": "A VS Code research paper reader with PDF viewing, Codex context actions, MinerU extraction, and AI translation.",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "publisher": "dirac808",
   "license": "MIT",
   "homepage": "https://github.com/dirac808/paper-reader#readme",
@@ -320,7 +320,7 @@
         "paper-reader.batch.translate": {
           "markdownDescription": "When batch parsing finishes, also translate every parsed PDF with the configured AI model. The batch step itself only extracts Markdown; translation is an extra pass that costs API calls.",
           "type": "boolean",
-          "default": false
+          "default": true
         },
         "paper-reader.markdown.editMode": {
           "markdownDescription": "Default edit mode for the Paper Reader Markdown editor. `wysiwyg` is closest to Typora; `ir` keeps more Markdown source markers visible.",
