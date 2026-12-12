@@ -2,7 +2,7 @@
   "name": "paper-reader",
   "displayName": "Paper Reader",
   "description": "A VS Code research paper reader with PDF viewing, Codex context actions, MinerU extraction, and AI translation.",
-  "version": "1.6.2",
+  "version": "1.7.0",
   "publisher": "dirac808",
   "license": "MIT",
   "homepage": "https://github.com/dirac808/paper-reader#readme",
@@ -157,6 +157,10 @@
       {
         "command": "dipe-paper-reader.translateCurrentPdf",
         "title": "Paper Reader: Translate Current PDF"
+      },
+      {
+        "command": "dipe-paper-reader.batchParsePdfs",
+        "title": "Paper Reader: 批量解析 PDF 为 Markdown"
       }
     ],
     "menus": {
@@ -269,7 +273,7 @@
         "paper-reader.ai.model": {
           "markdownDescription": "OpenAI-compatible model for full PDF translation.",
           "type": "string",
-          "default": "deepseek-v4-flash"
+          "default": "deepseek-4.1-flash"
         },
         "paper-reader.ai.translationPrompt": {
           "markdownDescription": "System prompt used for full PDF translation.",
@@ -442,9 +446,21 @@
           ]
         },
         "paper-reader.mineru.apiUrl": {
-          "markdownDescription": "Optional MinerU FastAPI v2 base URL. When configured, Paper Reader uploads PDFs directly and does not require MinerU, Python, CUDA, or model files on this computer.",
+          "markdownDescription": "Optional MinerU 4.x API base URL (for example `http://100.104.70.99:8003/`). When configured, Paper Reader uploads PDFs directly and does not require MinerU, Python, CUDA, or model files on this computer. The server must expose the MinerU 4.x Tasks API (`/v1/tasks`).",
           "type": "string",
-          "default": ""
+          "default": "http://100.104.70.99:8003/"
+        },
+        "paper-reader.mineru.tier": {
+          "markdownDescription": "MinerU 4.x parsing tier for remote API parsing: `flash` (fastest, native text), `basic` (small models only), `standard` (small models + VLM, recommended) or `advanced` (more computation).",
+          "type": "string",
+          "enum": ["flash", "basic", "standard", "advanced"],
+          "enumDescriptions": [
+            "Fast previews and native documents; light OCR for scans.",
+            "OCR, formulas and tables with small models only; no VLM.",
+            "Small models plus the VLM; best quality/speed balance.",
+            "Same models as standard with more inference computation."
+          ],
+          "default": "standard"
         },
         "paper-reader.mineru.lang": {
           "markdownDescription": "Optional MinerU OCR language hint. This can improve OCR accuracy, mainly for pipeline backend.",

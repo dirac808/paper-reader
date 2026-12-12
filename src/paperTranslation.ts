@@ -9,7 +9,7 @@ import {
 } from './deepSeekClient';
 import { getConfiguredOutputRoot, getStoredSettingValue } from './config';
 import { openMarkdownWysiwyg } from './markdownWysiwygProvider';
-import { runRemoteMinerU } from './minerURemoteClient';
+import { runRemoteMinerU, runRemoteMinerUBatch } from './minerURemoteClient';
 
 type ExtractResult = {
   ok: boolean;
@@ -28,6 +28,8 @@ export type MinerUConfig = {
   executable: string;
   backend: string;
   effort: string;
+  /** MinerU 4.x 解析档位：flash / basic / standard / advanced。 */
+  tier: string;
   modelSource: string;
   proxyUrl: string;
   method: string;
@@ -95,6 +97,7 @@ export function getMinerUConfig(): MinerUConfig {
     executable: getValue<string>('executable') || 'mineru',
     backend: getValue<string>('backend') || 'hybrid-engine',
     effort: getValue<string>('effort') || 'high',
+    tier: getValue<string>('tier') || 'standard',
     modelSource: getValue<string>('modelSource') || 'auto',
     proxyUrl: getValue<string>('proxyUrl') ?? 'http://127.0.0.1:7897',
     method: getValue<string>('method') || 'auto',
@@ -457,6 +460,7 @@ async function extractMarkdownWithMinerU(
           apiUrl: config.apiUrl,
           backend: config.backend,
           effort: config.effort,
+          tier: config.tier,
           method: config.method,
           lang: config.lang,
           formula: config.formula,
@@ -779,3 +783,128 @@ export const testingHooks = {
   writeSourceOutput,
   appendBoundedLog,
 };
+
+export type BatchParseResult = {
+  resource: vscode.Uri;
+  markdownPath?: string;
+  error?: string;
+};
+
+/**
+ * 批量解析多个 PDF 为 Markdown。
+ *
+ * 配置了远程 API 时走 MinerU 4.x 的「一个任务多个文件」，模型只加载一次；
+ * 否则退回本地 CLI 逐个解析。
+ */
+export async function batchParsePdfsToMarkdown(
+  resources: vscode.Uri[],
+  onProgress?: MinerUProgress,
+  cancellation?: vscode.CancellationToken
+): Promise<BatchParseResult[]> {
+  const pdfs = resources.filter((resource) =>
+    resource.fsPath.toLowerCase().endsWith('.pdf')
+  );
+  if (!pdfs.length) {
+    throw new Error('No PDF files were selected.');
+  }
+  const config = getMinerUConfig();
+  const results: BatchParseResult[] = [];
+
+  if (config.apiUrl.trim()) {
+    const tempRoot = fs.mkdtempSync(
+      path.join(os.tmpdir(), 'paper-reader-batch-')
+    );
+    try {
+      const batch = await runRemoteMinerUBatch(
+        pdfs.map((resource) => resource.fsPath),
+        tempRoot,
+        {
+          apiUrl: config.apiUrl,
+          backend: config.backend,
+          effort: config.effort,
+          tier: config.tier,
+          method: config.method,
+          lang: config.lang,
+          formula: config.formula,
+          table: config.table,
+          imageAnalysis: config.imageAnalysis,
+        },
+        onProgress,
+        cancellation
+      );
+      for (const item of batch) {
+        const resource = pdfs.find(
+          (candidate) => candidate.fsPath === item.pdfPath
+        );
+        if (!resource) {
+          continue;
+        }
+        if (item.error || !item.outputDirectory) {
+          results.push({
+            resource,
+            error: item.error || 'MinerU did not produce an output directory.',
+          });
+          continue;
+        }
+        try {
+          const stem = path.basename(
+            resource.fsPath,
+            path.extname(resource.fsPath)
+          );
+          const markdownPath = await pickMinerUMarkdown(
+            await collectMarkdownFiles(item.outputDirectory),
+            stem
+          );
+          const markdown = await fs.promises.readFile(markdownPath, 'utf8');
+          const extraction: MarkdownExtraction = {
+            markdown,
+            markdownPath,
+            temporaryDirectory: item.outputDirectory,
+            source: 'MinerU',
+          };
+          const { sourcePath } = await writeSourceOutput(resource, extraction);
+          results.push({ resource, markdownPath: sourcePath });
+        } catch (error) {
+          results.push({
+            resource,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
+      }
+    } finally {
+      await removeDirectorySafe(tempRoot);
+    }
+    return results;
+  }
+
+  // 本地 CLI 模式：没有远程 API，逐个调用本机 mineru。
+  for (const resource of pdfs) {
+    if (cancellation?.isCancellationRequested) {
+      throw cancellationError();
+    }
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      const extraction = await extractMarkdownWithMinerU(
+        resource,
+        onProgress,
+        cancellation
+      );
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        const { sourcePath } = await writeSourceOutput(resource, extraction);
+        results.push({ resource, markdownPath: sourcePath });
+      } finally {
+        if (extraction.temporaryDirectory) {
+          // eslint-disable-next-line no-await-in-loop
+          await removeDirectorySafe(extraction.temporaryDirectory);
+        }
+      }
+    } catch (error) {
+      results.push({
+        resource,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+  return results;
+}

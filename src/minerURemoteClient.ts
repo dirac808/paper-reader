@@ -6,14 +6,23 @@ import * as path from 'path';
 import { URL } from 'url';
 import * as vscode from 'vscode';
 
-const EXPECTED_PROTOCOL_VERSION = 2;
+// 本客户端面向 MinerU >= 4.x 的异步 Tasks API：
+//   POST /v1/tasks                       -> 202 { task_id, files[].upload{url,headers} }
+//   PUT  {upload.url}                    -> 2xx（原始字节）
+//   GET  /v1/tasks/{task_id}             -> 200 { files[].status, files[].result_url, progress }
+//   GET  {files[].result_url}            -> ZIP（markdown.md + middle_json.json + images/）
+//
+// 旧的 MinerU <4 协议（POST /tasks + status_url/result_url 轮询）已不受支持。
+
+const EXPECTED_PROTOCOL_VERSION = 4;
 const MAX_JSON_RESPONSE_BYTES = 2 * 1024 * 1024;
 const HEALTH_TIMEOUT_MS = 15 * 1000;
 const REQUEST_TIMEOUT_MS = 2 * 60 * 1000;
 const STATUS_TIMEOUT_MS = 2 * 60 * 1000;
 const RESULT_TIMEOUT_MS = 10 * 60 * 1000;
+// 冷启动（加载小模型 + vLLM）可能超过一分钟，整体预算放宽到一小时。
 const TASK_TIMEOUT_MS = 60 * 60 * 1000;
-const POLL_INTERVAL_MS = 1000;
+const POLL_INTERVAL_MS = 1500;
 
 type JsonObject = { [key: string]: unknown };
 
@@ -33,6 +42,8 @@ export type RemoteMinerUOptions = {
   formula: boolean;
   table: boolean;
   imageAnalysis: boolean;
+  /** MinerU 4.x 解析档位：flash / basic / standard / advanced。 */
+  tier?: string;
 };
 
 type HttpResponse = {
@@ -43,8 +54,9 @@ type HttpResponse = {
 
 type TaskSubmission = {
   taskId: string;
-  statusUrl: URL;
-  resultUrl: URL;
+  fileId: string;
+  uploadUrl: URL;
+  uploadHeaders: { [key: string]: string };
 };
 
 type YauzlEntry = {
@@ -132,9 +144,20 @@ function responseDetail(response: HttpResponse): string {
   }
   try {
     const parsed = JSON.parse(text) as JsonObject;
-    const detail = parsed.detail || parsed.error || parsed.message;
+    const error = parsed.error;
+    if (error && typeof error === 'object') {
+      const detail = error as JsonObject;
+      const code = typeof detail.code === 'string' ? detail.code : '';
+      const message = typeof detail.message === 'string' ? detail.message : '';
+      if (code || message) {
+        return `HTTP ${response.statusCode}: ${[code, message]
+          .filter(Boolean)
+          .join(' - ')}`;
+      }
+    }
+    const legacy = parsed.detail || parsed.message;
     return `HTTP ${response.statusCode}: ${
-      typeof detail === 'string' ? detail : text
+      typeof legacy === 'string' ? legacy : text
     }`;
   } catch {
     return `HTTP ${response.statusCode}: ${text}`;
@@ -199,75 +222,18 @@ function requestBuffer(
   });
 }
 
-function encodeMultipartField(
-  boundary: string,
-  name: string,
-  value: string
-): Buffer {
-  return Buffer.from(
-    `--${boundary}\r\n` +
-      `Content-Disposition: form-data; name="${name}"\r\n\r\n` +
-      `${value}\r\n`,
-    'utf8'
-  );
-}
-
-function safeUploadName(filePath: string): string {
-  return path.basename(filePath).replace(/["\r\n]/g, '_');
-}
-
-async function submitTask(
-  baseUrl: URL,
-  pdfPath: string,
-  options: RemoteMinerUOptions,
+function postJson(
+  url: URL,
+  payload: JsonObject,
+  timeoutMs: number,
   cancellation?: vscode.CancellationToken
-): Promise<TaskSubmission> {
-  if (cancellation?.isCancellationRequested) {
-    throw cancellationError();
-  }
-  const stat = await fs.promises.stat(pdfPath);
-  const boundary = `paper-reader-${Date.now().toString(
-    16
-  )}-${Math.random().toString(16).slice(2)}`;
-  const fields: Array<[string, string]> = [
-    ['lang_list', options.lang || 'ch'],
-    ['backend', options.backend],
-    ['effort', options.effort],
-    ['parse_method', options.method],
-    ['formula_enable', String(options.formula)],
-    ['table_enable', String(options.table)],
-    ['image_analysis', String(options.imageAnalysis)],
-    ['return_md', 'true'],
-    ['return_middle_json', 'false'],
-    ['return_model_output', 'false'],
-    ['return_content_list', 'false'],
-    ['return_images', 'true'],
-    ['response_format_zip', 'true'],
-    ['return_original_file', 'false'],
-    ['client_side_output_generation', 'false'],
-    ['start_page_id', '0'],
-    ['end_page_id', '99999'],
-  ];
-  const fieldBuffers = fields.map(([name, value]) =>
-    encodeMultipartField(boundary, name, value)
-  );
-  const fileHeader = Buffer.from(
-    `--${boundary}\r\n` +
-      `Content-Disposition: form-data; name="files"; filename="${safeUploadName(
-        pdfPath
-      )}"\r\n` +
-      'Content-Type: application/pdf\r\n\r\n',
-    'utf8'
-  );
-  const suffix = Buffer.from(`\r\n--${boundary}--\r\n`, 'utf8');
-  const contentLength =
-    fieldBuffers.reduce((total, buffer) => total + buffer.length, 0) +
-    fileHeader.length +
-    stat.size +
-    suffix.length;
-  const taskUrl = endpoint(baseUrl, 'tasks');
-
+): Promise<HttpResponse> {
   return new Promise((resolve, reject) => {
+    if (cancellation?.isCancellationRequested) {
+      reject(cancellationError());
+      return;
+    }
+    const body = Buffer.from(JSON.stringify(payload), 'utf8');
     let settled = false;
     const cancellationState: { subscription?: vscode.Disposable } = {};
     const finish = (action: () => void): void => {
@@ -276,14 +242,14 @@ async function submitTask(
       cancellationState.subscription?.dispose();
       action();
     };
-    const request = requestModule(taskUrl).request(
-      taskUrl,
+    const request = requestModule(url).request(
+      url,
       {
         method: 'POST',
         headers: {
           Accept: 'application/json',
-          'Content-Type': `multipart/form-data; boundary=${boundary}`,
-          'Content-Length': String(contentLength),
+          'Content-Type': 'application/json',
+          'Content-Length': String(body.length),
         },
       },
       (response) => {
@@ -293,46 +259,88 @@ async function submitTask(
           size += chunk.length;
           if (size > MAX_JSON_RESPONSE_BYTES) {
             request.destroy(
-              new Error('MinerU task response exceeded the size limit.')
+              new Error('MinerU API JSON response exceeded the size limit.')
             );
             return;
           }
           chunks.push(chunk);
         });
+        response.on('end', () =>
+          finish(() =>
+            resolve({
+              statusCode: response.statusCode || 0,
+              headers: response.headers,
+              body: Buffer.concat(chunks),
+            })
+          )
+        );
+      }
+    );
+    request.setTimeout(timeoutMs, () =>
+      request.destroy(new Error(`MinerU task creation timed out: ${url}`))
+    );
+    request.on('error', (error) => finish(() => reject(error)));
+    cancellationState.subscription = cancellation?.onCancellationRequested(() =>
+      request.destroy(cancellationError())
+    );
+    request.end(body);
+  });
+}
+
+function uploadFile(
+  submission: TaskSubmission,
+  pdfPath: string,
+  cancellation?: vscode.CancellationToken
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (cancellation?.isCancellationRequested) {
+      reject(cancellationError());
+      return;
+    }
+    let stat: fs.Stats;
+    try {
+      stat = fs.statSync(pdfPath);
+    } catch (error) {
+      reject(error);
+      return;
+    }
+    const headers: { [key: string]: string } = {
+      ...submission.uploadHeaders,
+      'Content-Type': 'application/pdf',
+      'Content-Length': String(stat.size),
+    };
+    let settled = false;
+    const cancellationState: { subscription?: vscode.Disposable } = {};
+    const finish = (action: () => void): void => {
+      if (settled) return;
+      settled = true;
+      cancellationState.subscription?.dispose();
+      action();
+    };
+    const url = submission.uploadUrl;
+    const request = requestModule(url).request(
+      url,
+      { method: 'PUT', headers },
+      (response) => {
+        const chunks: Buffer[] = [];
+        response.on('data', (chunk: Buffer) => chunks.push(chunk));
         response.on('end', () => {
-          const result: HttpResponse = {
-            statusCode: response.statusCode || 0,
-            headers: response.headers,
-            body: Buffer.concat(chunks),
-          };
-          if (result.statusCode !== 202) {
-            finish(() => reject(new Error(responseDetail(result))));
+          const status = response.statusCode || 0;
+          if (status >= 200 && status < 300) {
+            finish(() => resolve());
             return;
           }
-          try {
-            const payload = parseJson(result, 'MinerU task submission');
-            const taskId = payload.task_id;
-            if (typeof taskId !== 'string' || !taskId) {
-              throw new Error('MinerU API response is missing task_id.');
-            }
-            finish(() =>
-              resolve({
-                taskId,
-                statusUrl: resolveServerUrl(
-                  baseUrl,
-                  payload.status_url,
-                  'status_url'
-                ),
-                resultUrl: resolveServerUrl(
-                  baseUrl,
-                  payload.result_url,
-                  'result_url'
-                ),
-              })
-            );
-          } catch (error) {
-            finish(() => reject(error));
-          }
+          finish(() =>
+            reject(
+              new Error(
+                responseDetail({
+                  statusCode: status,
+                  headers: response.headers,
+                  body: Buffer.concat(chunks),
+                })
+              )
+            )
+          );
         });
       }
     );
@@ -343,12 +351,9 @@ async function submitTask(
     cancellationState.subscription = cancellation?.onCancellationRequested(() =>
       request.destroy(cancellationError())
     );
-    for (const fieldBuffer of fieldBuffers) request.write(fieldBuffer);
-    request.write(fileHeader);
     const input = fs.createReadStream(pdfPath);
     input.on('error', (error) => request.destroy(error));
-    input.on('end', () => request.end(suffix));
-    input.pipe(request, { end: false });
+    input.pipe(request);
   });
 }
 
@@ -366,64 +371,188 @@ function delay(
       cancellationState.subscription?.dispose();
       resolve();
     }, ms);
-    cancellationState.subscription = cancellation?.onCancellationRequested(
-      () => {
-        clearTimeout(timer);
-        cancellationState.subscription?.dispose();
-        reject(cancellationError());
-      }
-    );
+    cancellationState.subscription = cancellation?.onCancellationRequested(() => {
+      clearTimeout(timer);
+      reject(cancellationError());
+    });
   });
 }
 
+function pickTier(options: RemoteMinerUOptions): string {
+  const explicit = (options.tier || '').trim().toLowerCase();
+  if (
+    explicit === 'flash' ||
+    explicit === 'basic' ||
+    explicit === 'standard' ||
+    explicit === 'advanced'
+  ) {
+    return explicit;
+  }
+  // 兼容旧配置：effort=high 视为 standard，其余按 basic。
+  return (options.effort || '').toLowerCase() === 'high' ? 'standard' : 'basic';
+}
+
+async function createTask(
+  baseUrl: URL,
+  pdfPath: string,
+  options: RemoteMinerUOptions,
+  cancellation?: vscode.CancellationToken
+): Promise<TaskSubmission> {
+  const batch = await createTaskForPaths(
+    baseUrl,
+    [pdfPath],
+    options,
+    cancellation
+  );
+  return batch[0];
+}
+
+/**
+ * 一次任务提交多个 PDF。MinerU 4.x 的 /v1/tasks 支持 1–100 个文件，
+ * 批量走同一个任务可以只付一次模型加载成本。
+ */
+async function createTaskForPaths(
+  baseUrl: URL,
+  pdfPaths: string[],
+  options: RemoteMinerUOptions,
+  cancellation?: vscode.CancellationToken
+): Promise<TaskSubmission[]> {
+  if (!pdfPaths.length) {
+    throw new Error('No PDF files were provided for MinerU parsing.');
+  }
+  if (pdfPaths.length > 100) {
+    throw new Error('MinerU accepts at most 100 files per task.');
+  }
+  const entries: JsonObject[] = [];
+  for (const pdfPath of pdfPaths) {
+    // eslint-disable-next-line no-await-in-loop
+    const stat = await fs.promises.stat(pdfPath);
+    entries.push({ file_name: path.basename(pdfPath), bytes: stat.size });
+  }
+  const payload: JsonObject = {
+    files: entries,
+    tier: pickTier(options),
+    ocr_mode: 'auto',
+    output_formats: ['default'],
+  };
+  const response = await postJson(
+    endpoint(baseUrl, 'v1/tasks'),
+    payload,
+    REQUEST_TIMEOUT_MS,
+    cancellation
+  );
+  if (response.statusCode !== 202) {
+    throw new Error(responseDetail(response));
+  }
+  const parsed = parseJson(response, 'MinerU task creation');
+  const taskId = parsed.task_id;
+  if (typeof taskId !== 'string' || !taskId) {
+    throw new Error('MinerU API response is missing task_id.');
+  }
+  const files = parsed.files;
+  if (!Array.isArray(files) || files.length !== pdfPaths.length) {
+    throw new Error(
+      'MinerU API returned a file list that does not match the request.'
+    );
+  }
+  const submissions: TaskSubmission[] = [];
+  for (let index = 0; index < files.length; index += 1) {
+    const entry = files[index] as JsonObject;
+    const fileId = typeof entry.file_id === 'string' ? entry.file_id : '';
+    const upload = entry.upload as JsonObject | undefined;
+    if (!fileId || !upload || typeof upload !== 'object') {
+      throw new Error(
+        'MinerU API did not return an upload target for every file. ' +
+          'This usually means the server already had the file cached; retry the request.'
+      );
+    }
+    const uploadUrl = resolveServerUrl(baseUrl, upload.url, 'upload.url');
+    const headers: { [key: string]: string } = {};
+    const rawHeaders = upload.headers;
+    if (rawHeaders && typeof rawHeaders === 'object') {
+      for (const [name, value] of Object.entries(rawHeaders as JsonObject)) {
+        if (typeof value === 'string') {
+          headers[name] = value;
+        }
+      }
+    }
+    submissions.push({ taskId, fileId, uploadUrl, uploadHeaders: headers });
+  }
+  return submissions;
+}
+
 async function waitForTask(
-  submission: TaskSubmission,
+  baseUrl: URL,
+  taskId: string,
+  fileId: string,
   onProgress?: (message: string) => void,
   cancellation?: vscode.CancellationToken
-): Promise<void> {
+): Promise<URL> {
   const deadline = Date.now() + TASK_TIMEOUT_MS;
   let lastMessage = '';
+  const detailUrl = endpoint(
+    baseUrl,
+    `v1/tasks/${encodeURIComponent(taskId)}`
+  );
   while (Date.now() < deadline) {
     const response = await requestBuffer(
-      submission.statusUrl,
+      detailUrl,
       'GET',
       STATUS_TIMEOUT_MS,
       cancellation
     );
     if (response.statusCode !== 200) {
       throw new Error(
-        `Unable to query MinerU task ${submission.taskId}: ${responseDetail(
-          response
-        )}`
+        `Unable to query MinerU task ${taskId}: ${responseDetail(response)}`
       );
     }
     const payload = parseJson(response, 'MinerU task status');
-    const status = payload.status;
-    if (status === 'completed') return;
+    const files = payload.files;
+    if (!Array.isArray(files) || !files.length) {
+      throw new Error('MinerU task status is missing files[].');
+    }
+    const target =
+      (files.find((entry) => (entry as JsonObject).file_id === fileId) as
+        | JsonObject
+        | undefined) || (files[0] as JsonObject);
+    const status = String(target.status || '');
+    if (status === 'completed') {
+      if (typeof target.result_url !== 'string' || !target.result_url) {
+        throw new Error('MinerU task completed without result_url.');
+      }
+      return resolveServerUrl(baseUrl, target.result_url, 'result_url');
+    }
     if (status === 'failed') {
-      throw new Error(
-        `MinerU task failed: ${String(
-          payload.error || payload.message || 'unknown server error'
-        )}`
-      );
+      const error = target.error as JsonObject | undefined;
+      const message =
+        error && typeof error.message === 'string'
+          ? error.message
+          : 'unknown server error';
+      throw new Error(`MinerU task failed: ${message}`);
     }
-    if (status !== 'pending' && status !== 'processing') {
-      throw new Error(
-        `MinerU returned an unknown task status: ${String(status)}`
-      );
+    if (status === 'canceled') {
+      throw new Error('MinerU task was canceled on the server.');
     }
-    const queuedAhead = payload.queued_ahead;
+    const progress = payload.progress as JsonObject | undefined;
+    const completed =
+      progress && typeof progress.completed === 'number'
+        ? progress.completed
+        : 0;
     const message =
-      status === 'pending'
-        ? `MinerU 远程任务排队中${
-            typeof queuedAhead === 'number' && queuedAhead > 0
-              ? `（前方 ${queuedAhead} 个任务）`
-              : ''
-          }`
-        : 'MinerU 正在主力机 GPU 上解析文档';
+      status === 'waiting-file'
+        ? 'MinerU 正在接收文件'
+        : status === 'pending'
+          ? 'MinerU 排队中（等待 GPU 资源）'
+          : status === 'running'
+            ? 'MinerU 正在 GPU 上解析文档'
+            : `MinerU 状态：${status}`;
     if (message !== lastMessage) {
       lastMessage = message;
-      onProgress?.(message);
+      if (completed > 0) {
+        onProgress?.(`${message}（已完成 ${completed}）`);
+      } else {
+        onProgress?.(message);
+      }
     }
     await delay(POLL_INTERVAL_MS, cancellation);
   }
@@ -432,75 +561,7 @@ async function waitForTask(
   );
 }
 
-function downloadResult(
-  url: URL,
-  targetPath: string,
-  cancellation?: vscode.CancellationToken
-): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (cancellation?.isCancellationRequested) {
-      reject(cancellationError());
-      return;
-    }
-    let settled = false;
-    let output: fs.WriteStream | undefined;
-    const cancellationState: { subscription?: vscode.Disposable } = {};
-    const finish = (action: () => void, removePartial = false): void => {
-      if (settled) return;
-      settled = true;
-      cancellationState.subscription?.dispose();
-      if (removePartial) {
-        output?.destroy();
-        fs.promises.unlink(targetPath).catch(() => undefined);
-      }
-      action();
-    };
-    const request = requestModule(url).get(
-      url,
-      { headers: { Accept: 'application/zip' } },
-      (response) => {
-        if (response.statusCode !== 200) {
-          const chunks: Buffer[] = [];
-          response.on('data', (chunk: Buffer) => chunks.push(chunk));
-          response.on('end', () =>
-            finish(() =>
-              reject(
-                new Error(
-                  responseDetail({
-                    statusCode: response.statusCode || 0,
-                    headers: response.headers,
-                    body: Buffer.concat(chunks),
-                  })
-                )
-              )
-            )
-          );
-          return;
-        }
-        output = fs.createWriteStream(targetPath, { flags: 'wx' });
-        const failDownload = (error: Error): void =>
-          finish(() => reject(error), true);
-        response.on('aborted', () =>
-          failDownload(new Error('MinerU result download was interrupted.'))
-        );
-        response.on('error', failDownload);
-        output.on('error', failDownload);
-        output.on('finish', () => finish(resolve));
-        response.pipe(output);
-      }
-    );
-    request.setTimeout(RESULT_TIMEOUT_MS, () =>
-      request.destroy(new Error('Timed out downloading MinerU result.'))
-    );
-    request.on('error', (error) => finish(() => reject(error), true));
-    cancellationState.subscription = cancellation?.onCancellationRequested(() =>
-      request.destroy(cancellationError())
-    );
-  });
-}
-
-function safeArchiveTarget(root: string, entryName: string): string {
-  const normalized = entryName.replace(/\\/g, '/');
+function safeArchiveTarget(root: string, entryName: string): string {  const normalized = entryName.replace(/\\/g, '/');
   if (
     !normalized ||
     normalized.startsWith('/') ||
@@ -574,36 +635,94 @@ function extractZip(zipPath: string, outputDirectory: string): Promise<void> {
   });
 }
 
+function downloadResult(
+  url: URL,
+  targetPath: string,
+  cancellation?: vscode.CancellationToken
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (cancellation?.isCancellationRequested) {
+      reject(cancellationError());
+      return;
+    }
+    let settled = false;
+    let output: fs.WriteStream | undefined;
+    const cancellationState: { subscription?: vscode.Disposable } = {};
+    const finish = (action: () => void, removePartial = false): void => {
+      if (settled) return;
+      settled = true;
+      cancellationState.subscription?.dispose();
+      if (removePartial) {
+        output?.destroy();
+        fs.promises.unlink(targetPath).catch(() => undefined);
+      }
+      action();
+    };
+    const request = requestModule(url).get(
+      url,
+      { headers: { Accept: 'application/zip' } },
+      (response) => {
+        if (response.statusCode !== 200) {
+          const chunks: Buffer[] = [];
+          response.on('data', (chunk: Buffer) => chunks.push(chunk));
+          response.on('end', () =>
+            finish(
+              () =>
+                reject(
+                  new Error(
+                    responseDetail({
+                      statusCode: response.statusCode || 0,
+                      headers: response.headers,
+                      body: Buffer.concat(chunks),
+                    })
+                  )
+                ),
+              true
+            )
+          );
+          return;
+        }
+        output = fs.createWriteStream(targetPath);
+        output.on('error', (error) => finish(() => reject(error), true));
+        output.on('finish', () => finish(() => resolve()));
+        response.pipe(output);
+      }
+    );
+    request.setTimeout(RESULT_TIMEOUT_MS, () =>
+      request.destroy(new Error('Timed out downloading MinerU result.'))
+    );
+    request.on('error', (error) => finish(() => reject(error), true));
+    cancellationState.subscription = cancellation?.onCancellationRequested(() =>
+      request.destroy(cancellationError())
+    );
+  });
+}
+
 export async function checkRemoteMinerU(
   rawApiUrl: string
 ): Promise<RemoteMinerUHealth> {
   const baseUrl = normalizeApiUrl(rawApiUrl);
   const response = await requestBuffer(
-    endpoint(baseUrl, 'health'),
+    endpoint(baseUrl, 'v1/tiers'),
     'GET',
     HEALTH_TIMEOUT_MS
   );
   if (response.statusCode !== 200) {
-    throw new Error(`MinerU health check failed: ${responseDetail(response)}`);
-  }
-  const payload = parseJson(response, 'MinerU health check');
-  if (payload.status !== 'healthy') {
     throw new Error(
-      `MinerU API is not healthy: ${String(payload.error || '')}`
+      `MinerU 4.x API not detected at ${baseUrl.toString()}（需要 /v1/tiers）：` +
+        responseDetail(response)
     );
   }
-  if (payload.protocol_version !== EXPECTED_PROTOCOL_VERSION) {
-    throw new Error(
-      `Unsupported MinerU API protocol ${String(
-        payload.protocol_version
-      )}; expected ${EXPECTED_PROTOCOL_VERSION}.`
-    );
-  }
+  const payload = parseJson(response, 'MinerU tiers');
+  const version =
+    typeof payload.version === 'string' && payload.version
+      ? payload.version
+      : '4.x';
   return {
-    version: String(payload.version || 'unknown'),
-    protocolVersion: Number(payload.protocol_version),
-    queuedTasks: Number(payload.queued_tasks || 0),
-    processingTasks: Number(payload.processing_tasks || 0),
+    version,
+    protocolVersion: EXPECTED_PROTOCOL_VERSION,
+    queuedTasks: 0,
+    processingTasks: 0,
   };
 }
 
@@ -616,9 +735,18 @@ export async function runRemoteMinerU(
 ): Promise<void> {
   const baseUrl = normalizeApiUrl(options.apiUrl);
   const health = await checkRemoteMinerU(options.apiUrl);
-  onProgress?.(`已连接主力机 MinerU ${health.version}`);
-  const submission = await submitTask(baseUrl, pdfPath, options, cancellation);
-  await waitForTask(submission, onProgress, cancellation);
+  onProgress?.(`已连接 MinerU ${health.version}（档位 ${pickTier(options)}）`);
+
+  const submission = await createTask(baseUrl, pdfPath, options, cancellation);
+  onProgress?.('正在上传 PDF 到 MinerU');
+  await uploadFile(submission, pdfPath, cancellation);
+  const resultUrl = await waitForTask(
+    baseUrl,
+    submission.taskId,
+    submission.fileId,
+    onProgress,
+    cancellation
+  );
 
   const tempRoot = await fs.promises.mkdtemp(
     path.join(os.tmpdir(), 'paper-reader-mineru-result-')
@@ -626,24 +754,185 @@ export async function runRemoteMinerU(
   const zipPath = path.join(tempRoot, 'result.zip');
   try {
     onProgress?.('正在下载 MinerU 解析结果');
-    await downloadResult(submission.resultUrl, zipPath, cancellation);
+    await downloadResult(resultUrl, zipPath, cancellation);
+    onProgress?.('正在解压解析结果');
     await extractZip(zipPath, outputDirectory);
   } finally {
-    const promisesWithRm = fs.promises as typeof fs.promises & {
-      rm?: (
-        target: fs.PathLike,
-        options: { recursive: boolean; force: boolean }
-      ) => Promise<void>;
-    };
-    if (promisesWithRm.rm) {
-      await promisesWithRm.rm(tempRoot, { recursive: true, force: true });
-    } else {
-      await fs.promises.rmdir(tempRoot, { recursive: true });
-    }
+    // @types/node 里没有 fs.promises.rm，用 rmdir 递归清理临时目录。
+    await fs.promises
+      .rmdir(tempRoot, { recursive: true })
+      .catch(() => undefined);
   }
 }
 
-export const testingHooks = {
-  normalizeApiUrl,
-  safeArchiveTarget,
+type BatchFileOutcome = {
+  fileId: string;
+  resultUrl?: string;
+  error?: string;
 };
+
+async function waitForBatch(
+  baseUrl: URL,
+  taskId: string,
+  fileIds: string[],
+  onProgress?: (message: string) => void,
+  cancellation?: vscode.CancellationToken
+): Promise<Map<string, BatchFileOutcome>> {
+  const deadline = Date.now() + TASK_TIMEOUT_MS;
+  const outcomes = new Map<string, BatchFileOutcome>();
+  const detailUrl = endpoint(baseUrl, `v1/tasks/${encodeURIComponent(taskId)}`);
+  let lastMessage = '';
+  const total = fileIds.length;
+
+  while (Date.now() < deadline) {
+    // eslint-disable-next-line no-await-in-loop
+    const response = await requestBuffer(
+      detailUrl,
+      'GET',
+      STATUS_TIMEOUT_MS,
+      cancellation
+    );
+    if (response.statusCode !== 200) {
+      throw new Error(
+        `Unable to query MinerU task ${taskId}: ${responseDetail(response)}`
+      );
+    }
+    const payload = parseJson(response, 'MinerU task status');
+    const files = payload.files;
+    if (!Array.isArray(files) || !files.length) {
+      throw new Error('MinerU task status is missing files[].');
+    }
+    let completed = 0;
+    let failed = 0;
+    for (const raw of files) {
+      const entry = raw as JsonObject;
+      const fileId = String(entry.file_id || '');
+      if (!fileIds.includes(fileId)) {
+        continue;
+      }
+      const status = String(entry.status || '');
+      if (status === 'completed') {
+        completed += 1;
+        if (typeof entry.result_url === 'string' && entry.result_url) {
+          outcomes.set(fileId, { fileId, resultUrl: entry.result_url });
+        } else {
+          outcomes.set(fileId, {
+            fileId,
+            error: 'MinerU completed the file without a result_url.',
+          });
+        }
+      } else if (status === 'failed' || status === 'canceled') {
+        failed += 1;
+        const error = entry.error as JsonObject | undefined;
+        const message =
+          error && typeof error.message === 'string'
+            ? error.message
+            : status === 'canceled'
+              ? 'Task was canceled on the server.'
+              : 'unknown server error';
+        outcomes.set(fileId, { fileId, error: message });
+      }
+    }
+    if (completed + failed >= total) {
+      return outcomes;
+    }
+    const message = `MinerU 解析中：已完成 ${completed}/${total}，失败 ${failed}`;
+    if (message !== lastMessage) {
+      lastMessage = message;
+      onProgress?.(message);
+    }
+    // eslint-disable-next-line no-await-in-loop
+    await delay(POLL_INTERVAL_MS, cancellation);
+  }
+  throw new Error(
+    'Timed out waiting for the remote MinerU batch after 60 minutes.'
+  );
+}
+
+export type RemoteMinerUBatchResult = {
+  pdfPath: string;
+  outputDirectory?: string;
+  error?: string;
+};
+
+/**
+ * 一次任务批量解析多个 PDF：一次模型加载，N 个文件并行解析。
+ * 每个文件的结果解压到 outputRoot 下独立目录，调用方负责挑选 markdown。
+ */
+export async function runRemoteMinerUBatch(
+  pdfPaths: string[],
+  outputRoot: string,
+  options: RemoteMinerUOptions,
+  onProgress?: (message: string) => void,
+  cancellation?: vscode.CancellationToken
+): Promise<RemoteMinerUBatchResult[]> {
+  const baseUrl = normalizeApiUrl(options.apiUrl);
+  const health = await checkRemoteMinerU(options.apiUrl);
+  onProgress?.(
+    `已连接 MinerU ${health.version}（档位 ${pickTier(options)}），共 ${pdfPaths.length} 个文件`
+  );
+
+  const submissions = await createTaskForPaths(
+    baseUrl,
+    pdfPaths,
+    options,
+    cancellation
+  );
+  for (let index = 0; index < submissions.length; index += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    await uploadFile(submissions[index], pdfPaths[index], cancellation);
+    onProgress?.(`已上传 ${index + 1}/${submissions.length}`);
+  }
+
+  const outcomes = await waitForBatch(
+    baseUrl,
+    submissions[0].taskId,
+    submissions.map((entry) => entry.fileId),
+    onProgress,
+    cancellation
+  );
+
+  await fs.promises.mkdir(outputRoot, { recursive: true });
+  const results: RemoteMinerUBatchResult[] = [];
+  for (let index = 0; index < pdfPaths.length; index += 1) {
+    const pdfPath = pdfPaths[index];
+    const outcome = outcomes.get(submissions[index].fileId);
+    if (!outcome || outcome.error || !outcome.resultUrl) {
+      results.push({
+        pdfPath,
+        error: outcome?.error || 'MinerU did not return a result for this file.',
+      });
+      continue;
+    }
+    const stem = path.basename(pdfPath, path.extname(pdfPath));
+    const targetDirectory = path.join(
+      outputRoot,
+      `${stem}-${index + 1}`.replace(/[\\/:*?"<>|]/g, '_')
+    );
+    await fs.promises.mkdir(targetDirectory, { recursive: true });
+    const zipPath = path.join(targetDirectory, 'result.zip');
+    try {
+      onProgress?.(`正在下载 ${index + 1}/${pdfPaths.length} 的结果`);
+      // eslint-disable-next-line no-await-in-loop
+      const resultUrl = resolveServerUrl(
+        baseUrl,
+        outcome.resultUrl,
+        'result_url'
+      );
+      // eslint-disable-next-line no-await-in-loop
+      await downloadResult(resultUrl, zipPath, cancellation);
+      // eslint-disable-next-line no-await-in-loop
+      await extractZip(zipPath, targetDirectory);
+      results.push({ pdfPath, outputDirectory: targetDirectory });
+    } catch (error) {
+      results.push({
+        pdfPath,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    } finally {
+      // eslint-disable-next-line no-await-in-loop
+      await fs.promises.unlink(zipPath).catch(() => undefined);
+    }
+  }
+  return results;
+}

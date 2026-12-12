@@ -4,7 +4,7 @@ import * as vscode from 'vscode';
 
 export const DEFAULT_OUTPUT_DIRECTORY = 'paper-reader-output';
 export const DEFAULT_AI_BASE_URL = 'https://api.deepseek.com';
-export const DEFAULT_AI_MODEL = 'deepseek-v4-flash';
+export const DEFAULT_AI_MODEL = 'deepseek-4.1-flash';
 export const DEFAULT_AI_TRANSLATION_CONCURRENCY = 6;
 export const DEFAULT_TRANSLATION_PROMPT = [
   '你是科研论文 Markdown 正文翻译引擎。',
