@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.9.7 (2026/12/12)
+## 1.9.8 (2026/12/12)
 
 - Speak MinerU 4.x. The remote client now creates a JSON task, uploads the bytes to the returned URL and polls `/v1/tasks/{id}`; the health check probes `/v1/tiers`, since a 4.x server has no `/health`.
 - Submit every selected PDF in a single task, so the model is loaded once, and report per-file results in the configuration panel through the new **批量解析 PDF 为 Markdown** command.
@@ -124,7 +124,7 @@
 
 ## 0.3.0 (2018/6/6)
 
-- Upgrade PDF.js to 1.9.726 (#23)
+- Upgrade PDF.js to 1.9.826 (#23)
 
 ### Thank you
 - @Kampfgnom bump to pdf.js version #23
