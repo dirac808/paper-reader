@@ -1,11 +1,29 @@
 // Pure Markdown table model helpers shared by the live-preview editor and the unit tests.
 // These functions carry no DOM or CodeMirror dependency so every edit path stays testable.
 
+// A pipe is a cell separator only when it is preceded by an even run of backslashes:
+// `\|` is a literal pipe, while `\\|` is a literal backslash followed by a separator.
+const isEscapedPipe = (text, index) => {
+  let backslashes = 0;
+  for (let cursor = index - 1; cursor >= 0 && text[cursor] === '\\'; cursor -= 1) {
+    backslashes += 1;
+  }
+  return backslashes % 2 === 1;
+};
+
 export const splitTableRow = (text) => {
   let row = text.trim();
   if (row.startsWith('|')) row = row.slice(1);
-  if (row.endsWith('|') && !row.endsWith('\\|')) row = row.slice(0, -1);
-  return row.split(/(?<!\\)\|/).map((cell) => cell.trim().replace(/\\\|/g, '|'));
+  if (row.endsWith('|') && !isEscapedPipe(row, row.length - 1)) row = row.slice(0, -1);
+  const cells = [];
+  let start = 0;
+  for (let index = 0; index <= row.length; index += 1) {
+    if (index === row.length || (row[index] === '|' && !isEscapedPipe(row, index))) {
+      cells.push(row.slice(start, index));
+      start = index + 1;
+    }
+  }
+  return cells.map((cell) => cell.trim().replace(/\\\|/g, '|'));
 };
 
 // Editable cell text is unescaped form. Edits are diffs against this text so an unchanged
@@ -19,7 +37,7 @@ export const splitTableRowCells = (line) => {
   const cells = [];
   let start = text.startsWith('|') ? 1 : 0;
   for (let index = start; index <= text.length; index += 1) {
-    if (index === text.length || (text[index] === '|' && text[index - 1] !== '\\')) {
+    if (index === text.length || (text[index] === '|' && !isEscapedPipe(text, index))) {
       const raw = text.slice(start, index);
       if (index === text.length && !raw && cells.length > 0) break;
       const leading = raw.length - raw.trimStart().length;
@@ -41,11 +59,25 @@ export const splitTableRowCells = (line) => {
   return cells;
 };
 
-export const escapeTableCell = (value) => String(value ?? '')
-  .replace(/\\/g, '\\\\')
-  .replace(/\|/g, '\\|')
-  .replace(/[\r\n\t]+/g, ' ')
-  .trim();
+export const escapeTableCell = (value) => {
+  const text = String(value ?? '').replace(/[\r\n\t]+/g, ' ').trim();
+  let escaped = '';
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text[index];
+    if (character === '|') {
+      escaped += '\\|';
+    } else if (character === '\\') {
+      // A single backslash normally survives `unescapeTableCell` unchanged (that keeps LaTeX
+      // such as \(x\) working). Only a backslash at the end of the cell, or one followed by a
+      // backslash, a literal pipe or the cell separator, has to be doubled.
+      const next = text[index + 1];
+      escaped += next === undefined || next === '\\' || next === '|' ? '\\\\' : '\\';
+    } else {
+      escaped += character;
+    }
+  }
+  return escaped;
+};
 
 export const tableAlignment = (cell) => {
   const value = cell.trim();

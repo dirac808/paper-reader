@@ -912,6 +912,84 @@ async function main() {
     await evaluate(client,
       `window.postMessage({type:'update',content:${JSON.stringify(documentContent)}},'*')`);
     await delay(220);
+
+    // Regression: compact tables have no padding spaces around the pipes. A backslash typed at
+    // the end of a cell must be escaped in the source instead of escaping the separator, which
+    // used to collapse the table; in the last cell it used to turn into a literal `|`.
+    const compactTable = '|A|B|C|\n|---|---|---|\n|1|2|3|\n';
+    await evaluate(client,
+      `window.postMessage({type:'update',content:${JSON.stringify(compactTable)}},'*')`);
+    await delay(320);
+    const tableBorder = await evaluate(client, `(() => {
+      const style = getComputedStyle(document.querySelector('.paper-reader-cm-table table'));
+      return {
+        top: style.borderTopWidth, left: style.borderLeftWidth,
+        bottom: style.borderBottomWidth, right: style.borderRightWidth,
+      };
+    })()`);
+    assert.deepStrictEqual(tableBorder,
+      { top: '1px', left: '1px', bottom: '1px', right: '1px' },
+      `The table needs a thin outer border: ${JSON.stringify(tableBorder)}`);
+    const pressCellEnd = async (column) => {
+      const point = await evaluate(client, `(() => {
+        const cell = document.querySelector('.paper-reader-cm-table tbody td:nth-child(${column}) .paper-reader-cm-cell');
+        const rect = cell.getBoundingClientRect();
+        return { x: rect.right - 6, y: rect.top + rect.height / 2 };
+      })()`);
+      await client.send("Input.dispatchMouseEvent", { type: "mousePressed", ...point,
+        button: "left", buttons: 1, clickCount: 1 });
+      await client.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...point,
+        button: "left", buttons: 0, clickCount: 1 });
+      await delay(120);
+    };
+    await pressCellEnd(2);
+    await client.send("Input.insertText", { text: "\\" });
+    await delay(650);
+    const afterMiddleBackslash = await evaluate(client, `({
+      doc: window.paperReaderMarkdownPerformance.documentText,
+      tables: document.querySelectorAll('.paper-reader-cm-table').length,
+      cells: [...document.querySelectorAll('.paper-reader-cm-table .paper-reader-cm-cell')]
+        .map((cell) => cell.textContent),
+    })`);
+    assert.strictEqual(afterMiddleBackslash.tables, 1,
+      `A backslash in a middle cell collapsed the table: ${JSON.stringify(afterMiddleBackslash)}`);
+    assert.strictEqual(afterMiddleBackslash.cells[4], '2\\',
+      `A middle cell must keep its backslash: ${JSON.stringify(afterMiddleBackslash)}`);
+    assert.ok(afterMiddleBackslash.doc.includes('|2\\\\|'),
+      `The cell separator was not protected from the backslash: ${JSON.stringify(afterMiddleBackslash.doc)}`);
+    await pressCellEnd(3);
+    await client.send("Input.insertText", { text: "\\" });
+    await delay(650);
+    const afterLastBackslash = await evaluate(client, `({
+      doc: window.paperReaderMarkdownPerformance.documentText,
+      tables: document.querySelectorAll('.paper-reader-cm-table').length,
+      cells: [...document.querySelectorAll('.paper-reader-cm-table .paper-reader-cm-cell')]
+        .map((cell) => cell.textContent),
+    })`);
+    assert.strictEqual(afterLastBackslash.tables, 1,
+      `A backslash in the last cell collapsed the table: ${JSON.stringify(afterLastBackslash)}`);
+    assert.strictEqual(afterLastBackslash.cells[5], '3\\',
+      `A last cell must show a backslash, not a pipe: ${JSON.stringify(afterLastBackslash)}`);
+    assert.ok(afterLastBackslash.doc.includes('|3\\\\|'),
+      `The last cell separator was not protected: ${JSON.stringify(afterLastBackslash.doc)}`);
+
+    // The append-row control sits in the wrapper's new bottom band, so hovering its own box
+    // must reveal it. It used to be placed below the widget where no mousemove could reach it.
+    const appendControl = await evaluate(client, `(() => {
+      const rect = window.paperReaderMarkdownPerformance.tableControlRects
+        .find((entry) => entry.id.startsWith('appendRow:'));
+      return rect ? { x: Math.round(rect.x + rect.width / 2), y: Math.round(rect.y + rect.height / 2) } : null;
+    })()`);
+    assert.ok(appendControl, 'appendRow control was not created');
+    await client.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...appendControl });
+    await delay(160);
+    const appendVisible = await evaluate(client,
+      `window.paperReaderMarkdownPerformance.visibleTableControls`);
+    assert.ok(appendVisible.some((entry) => entry.startsWith('appendRow:')),
+      `Hovering the append-row control must reveal it: ${JSON.stringify({ appendControl, appendVisible })}`);
+    await evaluate(client,
+      `window.postMessage({type:'update',content:${JSON.stringify(documentContent)}},'*')`);
+    await delay(220);
     if (process.env.MARKDOWN_CURSOR_REGRESSION === 'true') {
       const cursorFixture = [
         'Body text with several characters to place the caret precisely.',

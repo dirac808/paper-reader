@@ -140,4 +140,38 @@ assert.strictEqual(model.deleteTableColumn({ headers: ["A"], alignments: [null],
 assert.strictEqual(model.deleteTableRow({ headers: ["A", "B"], alignments: [null, null], rows: [["1", "2"]] }, 0), null);
 assert.strictEqual(model.parseTableCellLines(lines("| A |\n| --- |")), null);
 
+// A literal backslash at the end of a cell must not escape the following separator, even in
+// compact tables with no spaces around the pipes. `\\` is the escaped backslash and the pipe
+// after it is still a separator (an even run of backslashes).
+const compactBackslash = model.parseTableCellLines(lines(
+  "|A|B|C|\n|---|---|---|\n|1|2\\\\|3|"
+));
+assert.ok(compactBackslash, "compact table with a trailing backslash failed to parse");
+assert.deepStrictEqual(compactBackslash.rows, [["1", "2\\", "3"]]);
+
+// A single backslash before a pipe still escapes that pipe.
+const compactPipe = model.parseTableCellLines(lines(
+  "|A|B|\n|---|---|\n|1|2\\|3|"
+));
+assert.ok(compactPipe, "text containing an escaped pipe failed to parse");
+assert.deepStrictEqual(compactPipe.rows, [["1", "2|3"]]);
+
+// Escaping keeps LaTeX-style single backslashes intact; only pipes and otherwise ambiguous
+// backslashes are escaped.
+assert.strictEqual(model.escapeTableCell("\\(x\\)"), "\\(x\\)");
+assert.strictEqual(model.escapeTableCell("a|b"), "a\\|b");
+assert.strictEqual(model.escapeTableCell("end\\"), "end\\\\");
+assert.strictEqual(model.escapeTableCell("\\|"), "\\\\\\|");
+
+for (const cellText of ["end\\", "\\|", "a\\\\b", "\\(x\\)", "a|b", "\\\\|"]) {
+  const serialized = model.serializeTable({
+    headers: ["H", "h2"], alignments: [null, null], widths: [3, 3],
+    rows: [[cellText, "z"]],
+  });
+  const parsed = model.parseTableCellLines(lines(serialized));
+  assert.ok(parsed, `cell text did not round-trip: ${JSON.stringify(cellText)} -> ${serialized}`);
+  assert.strictEqual(parsed.rows[0][0], cellText,
+    `cell text drifted: ${JSON.stringify(cellText)} -> ${serialized}`);
+}
+
 console.log("Table model unit tests passed.");

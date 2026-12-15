@@ -134,6 +134,13 @@ assert.ok(tableModel.includes("export const insertTableColumn = (model, index, p
 assert.ok(tableModel.includes("export const deleteTableColumn = (model, index)"));
 assert.ok(tableModel.includes("export const insertTableRow = (model, index, position = 'after')"));
 assert.ok(tableModel.includes("export const deleteTableRow = (model, index)"));
+assert.ok(tableModel.includes("isEscapedPipe"));
+assert.ok(tableModel.includes("next === undefined || next === '\\\\' || next === '|'"));
+assert.ok(markdownEditor.includes("escapeTableCell(domText)"));
+assert.ok(markdownEditor.includes("rect.bottom + CONTROL_SIZE + 8"));
+assert.ok(markdownEditor.includes("Anywhere over the table reveals the nearest eligible control"));
+assert.ok(markdownStyles.includes("border: 1px solid var(--vscode-panel-border, rgba(127, 127, 127, 0.25))"));
+assert.ok(markdownStyles.includes("padding: 31px 22px 30px"));
 assert.ok(markdownEditor.includes("const live = this.session;"));
 assert.ok(markdownEditor.includes("tableDomMatchesSessionModel(live, this.table)"));
 assert.ok(markdownEditor.includes("node.appendChild(live.element)"));

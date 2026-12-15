@@ -29,6 +29,7 @@ import {
   deleteTableColumn,
   deleteTableRow,
   dividerCellFor,
+  escapeTableCell,
   insertTableColumn,
   insertTableRow,
   isTableDivider,
@@ -1564,24 +1565,23 @@ const commitTableCell = (session, host, options = {}) => {
     if (options.force && cellEditableText(host) !== sourceText) writeCellSource(host, sourceText);
     return false;
   }
-  let prefix = 0;
-  const limit = Math.min(domText.length, sourceText.length);
-  while (prefix < limit && domText[prefix] === sourceText[prefix]) prefix += 1;
-  let suffix = 0;
-  while (
-    suffix < limit - prefix &&
-    domText[domText.length - 1 - suffix] === sourceText[sourceText.length - 1 - suffix]
-  ) {
-    suffix += 1;
+  // Re-encode the whole cell instead of inserting the raw DOM text: a backslash typed next
+  // to a separator would otherwise escape the pipe (collapsing a compact table), and a raw
+  // pipe would split the cell. Unchanged cells keep their exact source bytes because this
+  // path only runs when the editable text actually changed.
+  const encoded = escapeTableCell(domText);
+  const currentSource = editorView.state.sliceDoc(source.contentStart, source.contentEnd);
+  if (encoded === currentSource) {
+    session.dirty = false;
+    session.pending = null;
+    return false;
   }
-  const removed = sourceText.length - prefix - suffix;
-  const insert = domText.slice(prefix, domText.length - suffix);
   const started = performance.now();
   editorView.dispatch({
     changes: {
-      from: source.contentStart + prefix,
-      to: source.contentEnd - suffix,
-      insert,
+      from: source.contentStart,
+      to: source.contentEnd,
+      insert: encoded,
     },
   });
   performanceStats.tableCommits += 1;
@@ -1590,13 +1590,14 @@ const commitTableCell = (session, host, options = {}) => {
     performanceStats.maxTableCommitMs,
     performanceStats.lastTableCommitMs,
   );
-  const delta = insert.length - removed;
   // A rendered cell has no editable caret to restore; placing one there would fight the view.
   // A cell that lost focus to the editor must not take the selection back: setting a DOM range
   // inside the contenteditable focuses it again, which stole every click below the table.
+  // The DOM text did not change here (only the escaped source did), so the caret offset is
+  // already measured against the right text.
   if (Number.isFinite(caret) && host.dataset.cellMode !== CELL_MODE_RENDERED &&
       document.activeElement === host) {
-    setCaretInCell(host, caret + delta);
+    setCaretInCell(host, caret);
   }
   session.dirty = false;
   session.pending = null;
@@ -2117,6 +2118,11 @@ const attachTableControls = (table, session) => {
       add('appendRow', rowIndex, '+', 'Add row at the end', 5, junctionKey);
     }
   });
+  if (!liveBodyRows().length) {
+    // A header-only table still needs a way to add its first body row and to remove itself.
+    add('appendRow', 0, '+', 'Add row at the end', 5, 'row-junction-0');
+    add('deleteTable', 0, '×', 'Delete table', 4, 'deleteTable:0');
+  }
 
   // Placement mirrors what each control means, and every control gets its own lane so no two
   // ever share a spot:
@@ -2131,8 +2137,8 @@ const attachTableControls = (table, session) => {
   const layoutTableControls = () => {
     const headerCells = liveHeaderCells();
     const bodyRows = liveBodyRows();
-    if (!headerCells.length || !bodyRows.length) {
-      // A table with no body rows has no geometry to place anything against; leaving the resize
+    if (!headerCells.length) {
+      // Without a header row there is no geometry to place anything against; leaving the resize
       // handles at their default position would draw them at the widget origin.
       (session.resizeHandles || []).forEach((handle) => { handle.style.display = 'none'; });
       return false;
@@ -2191,11 +2197,20 @@ const attachTableControls = (table, session) => {
       // lane: the two are only half a row apart by construction.
       place(controls.get(`insertRow:${rowIndex}`), rowLaneX(rect), rect.bottom + 2, `insertRow:${rowIndex}`);
       if (rowIndex === bodyRows.length - 1) {
-        // Nothing exists below the last row, so the junction lane is free there.
-        place(controls.get(`appendRow:${rowIndex}`), rowLaneX(rect), rect.bottom + COLUMN_BAND_HEIGHT + 2, `appendRow:${rowIndex}`);
+        // The wrapper's bottom padding reserves this lane, so the append button stays inside
+        // the widget's own hover area; outside it, no mousemove could ever reveal the button.
+        place(controls.get(`appendRow:${rowIndex}`), rowLaneX(rect), rect.bottom + CONTROL_SIZE + 8, `appendRow:${rowIndex}`);
         place(controls.get('deleteTable:0'), rect.right + CONTROL_SIZE + 6, rect.top, 'deleteTable:0');
       }
     });
+    if (!bodyRows.length) {
+      const emptyTableRow = mountedTable().querySelector('thead tr');
+      const emptyTableRect = emptyTableRow ? emptyTableRow.getBoundingClientRect() : null;
+      if (emptyTableRect) {
+        place(controls.get('appendRow:0'), rowLaneX(emptyTableRect), emptyTableRect.bottom + CONTROL_SIZE + 8, 'row-junction-0');
+        place(controls.get('deleteTable:0'), emptyTableRect.right + CONTROL_SIZE + 6, emptyTableRect.top, 'deleteTable:0');
+      }
+    }
 
     // Resize handles sit on the column borders inside the header row. Restricting them to the
     // header keeps a press near the edge of a body cell available for selecting its text, which a
@@ -2274,6 +2289,24 @@ const attachTableControls = (table, session) => {
       const real = Math.hypot(event.clientX - anchor.x, event.clientY - anchor.y);
       if (best && real >= best.distance) continue;
       best = { distance: real, key: id, buttons: [controls.get(id)] };
+    }
+    if (!best) {
+      // Anywhere over the table reveals the nearest eligible control. Row heights and column
+      // widths vary with content, so the narrow reach zones alone leave dead spots where the
+      // pointer appears to have no structural controls at all.
+      const wrapper = session.node?.getBoundingClientRect?.();
+      if (wrapper && event.clientX >= wrapper.left && event.clientX <= wrapper.right &&
+        event.clientY >= wrapper.top && event.clientY <= wrapper.bottom) {
+        for (const { id, anchor } of connected) {
+          const isColumn = id.startsWith('deleteColumn') ||
+            id.startsWith('insertColumn') || id.startsWith('appendColumn');
+          if ((event.clientY <= headerBottom) !== isColumn) continue;
+          const real = Math.hypot(event.clientX - anchor.x, event.clientY - anchor.y);
+          if (!best || real < best.distance) {
+            best = { distance: real, key: id, buttons: [controls.get(id)] };
+          }
+        }
+      }
     }
     return best;
   };

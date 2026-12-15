@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.15 (2026/12/15)
+
+- Typing a backslash inside a table cell no longer breaks the table. In a compact table (no spaces around the pipes), a trailing \ escaped the separator and made the whole table collapse; in the last column it was decoded together with the final pipe and displayed as a literal |. Edits re-encode the cell with minimal escaping (| -> \|, ambiguous backslashes doubled), and a pipe counts as a separator only after an even run of backslashes. LaTeX-style single backslashes such as \(x\) stay unchanged.
+- The table is enclosed by a thin 1px outer border on all four sides, matching the inner grid lines.
+- Structural table controls are easier to find and no longer disappear: moving the pointer anywhere over the table reveals the nearest row/column control; the append-row button now sits in a reserved bottom band inside the widget instead of outside its hover area; header-only tables also get column, append-row and delete-table controls.
+- Tests: table model unit coverage for compact tables, trailing backslashes, escaped pipes and LaTeX backslashes; Chrome regression coverage for backslash typing in middle/last compact cells, the outer border, and hovering the append-row control.
 ## 1.9.14 (2026/12/15)
 
 - Deleting characters no longer brings the deleted characters back after the caret. The extension host used to let VS Code document changes from its own older applyEdit writes arrive after a newer save had already updated the expected content; it treated that stale echo as an external edit and sent it back to the webview, which re-inserted the deleted text. Document writes are now serialized (MarkdownDocumentSync) and echoes of our own writes are ignored, while real external edits still propagate.

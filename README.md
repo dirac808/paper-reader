@@ -4,7 +4,7 @@ Paper Reader 是面向科研论文的 VS Code 阅读与编辑插件：阅读 PDF
 
 **MinerU 文档识别是核心功能之一。** Paper Reader 作为它在 VS Code 中的前端，负责选择论文、提供解析选项、启动本地解析或上传远端任务、展示进度、接收 Markdown 与图片、保存结果并衔接翻译和编辑。模型推理由独立部署的 MinerU 完成，VSIX 不包含 Python 环境或 MinerU 模型。
 
-当前稳定版：`1.9.14`。历史 bug、根因、五阶段重构与测试记录集中在 [log.md](log.md)。
+当前稳定版：`1.9.15`。历史 bug、根因、五阶段重构与测试记录集中在 [log.md](log.md)。
 
 ## 目录
 
@@ -26,10 +26,10 @@ Paper Reader 是面向科研论文的 VS Code 阅读与编辑插件：阅读 PDF
 
 ## 安装与开始使用
 
-1. 从 [Release](https://github.com/dirac808/paper-reader/releases/latest) 下载 `paper-reader-1.9.14.vsix`，在 VS Code 扩展面板选择 **Install from VSIX...**，或执行：
+1. 从 [Release](https://github.com/dirac808/paper-reader/releases/latest) 下载 `paper-reader-1.9.15.vsix`，在 VS Code 扩展面板选择 **Install from VSIX...**，或执行：
 
    ```bash
-   code --install-extension paper-reader-1.9.14.vsix --force
+   code --install-extension paper-reader-1.9.15.vsix --force
    ```
 
    也已发布到 [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=dirac808.paper-reader)：在扩展面板搜索 **Paper Reader**，或执行 `code --install-extension dirac808.paper-reader`。
@@ -448,7 +448,7 @@ API 密钥也可通过启动 VS Code 时的环境变量提供，读取顺序是 
 
 **结构编辑按钮**
 
-表格外侧会出现结构编辑按钮，**只在指针靠近对应边界时显示**；指针移到按钮上时按钮保持可见可点。
+表格外侧会出现结构编辑按钮：**指针进入表格后按所在行/列显示最近的按钮**，靠近对应边界时显示对应按钮；指针移到按钮上时保持可见可点，离开表格后隐藏。仅表头的表格也有列、追加行和删除表格按钮。
 
 | 按钮 | 位置 | 作用 |
 | --- | --- | --- |
@@ -462,6 +462,8 @@ API 密钥也可通过启动 VS Code 时的环境变量提供，读取顺序是 
 行的两个按钮共用一条紧贴表格左边缘的竖向通道；列的两个按钮共用一条表格上沿的水平带——**四个按钮都紧贴表格**，不悬空。
 
 如果表格是文档的最后一个块且末尾没有换行，点击表格下方会自动补出一行空白并把光标放进去，随后可以正常输入或选择表格后的内容。
+
+在单元格里输入 `\` 或 `|` 会自动按需要转义写回 Markdown 源码（例如单独的 `\` 写成 `\\`、`|` 写成 `\|`），不会让竖线失效、表格坍缩或把反斜杠显示成竖线；LaTeX 里的单反斜杠（如 `\(x\)`）保持原样。
 
 **源码切换**
 
