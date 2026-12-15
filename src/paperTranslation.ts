@@ -82,8 +82,8 @@ function terminateChildProcess(
 export function getMinerUConfig(): MinerUConfig {
   const config = vscode.workspace.getConfiguration();
   const getValue = <T>(key: string): T | undefined => {
-    const primaryKey = `paper-reader.mineru.${key}`;
-    const legacyKey = `dipe-paper-reader.mineru.${key}`;
+    const primaryKey = `readex.mineru.${key}`;
+    const legacyKey = `dipe-readex.mineru.${key}`;
     const storedValue = getStoredSettingValue<T>(primaryKey);
     if (storedValue !== undefined) {
       return storedValue;
@@ -294,7 +294,7 @@ function getTranslationOutputPaths(
   };
 }
 
-function stripPaperReaderExtractionHeader(markdown: string): string {
+function stripReadexExtractionHeader(markdown: string): string {
   return markdown.replace(/^<!-- Extracted by [^\n]* -->\r?\n\r?\n/, '');
 }
 
@@ -320,7 +320,7 @@ async function readCachedMinerUMarkdown(
   }
 
   return {
-    markdown: stripPaperReaderExtractionHeader(
+    markdown: stripReadexExtractionHeader(
       await fs.promises.readFile(sourcePath, 'utf8')
     ),
     markdownPath: sourcePath,
@@ -450,7 +450,7 @@ async function extractMarkdownWithMinerU(
 ): Promise<MarkdownExtraction> {
   const config = getMinerUConfig();
   const outputDir = fs.mkdtempSync(
-    path.join(os.tmpdir(), 'paper-reader-mineru-')
+    path.join(os.tmpdir(), 'readex-mineru-')
   );
   try {
     if (config.apiUrl.trim()) {
@@ -815,7 +815,7 @@ export async function batchParsePdfsToMarkdown(
 
   if (config.apiUrl.trim()) {
     const tempRoot = fs.mkdtempSync(
-      path.join(os.tmpdir(), 'paper-reader-batch-')
+      path.join(os.tmpdir(), 'readex-batch-')
     );
     try {
       const batch = await runRemoteMinerUBatch(

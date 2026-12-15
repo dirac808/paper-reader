@@ -355,8 +355,8 @@ export class PdfPreview extends Disposable {
 
     const config = vscode.workspace.getConfiguration();
     const getDefault = <T>(key: string): T | undefined =>
-      (config.get(`paper-reader.${key}`) as T | undefined) ||
-      (config.get(`dipe-paper-reader.${key}`) as T | undefined);
+      (config.get(`readex.${key}`) as T | undefined) ||
+      (config.get(`dipe-readex.${key}`) as T | undefined);
     const settings = {
       cMapUrl: resolveAsUri('lib', 'web', 'cmaps/').toString(),
       workerSrc: resolveAsUri('lib', 'build', 'pdf.worker.js').toString(),

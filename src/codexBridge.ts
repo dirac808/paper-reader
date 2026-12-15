@@ -87,7 +87,7 @@ async function createEditorSelectionResource(
   source: string,
   languageId: string
 ): Promise<vscode.Uri> {
-  const directory = await mkdtemp(join(tmpdir(), 'paper-reader-selection-'));
+  const directory = await mkdtemp(join(tmpdir(), 'readex-selection-'));
   const filePath = join(directory, 'editor-selection.md');
   await writeFile(
     filePath,

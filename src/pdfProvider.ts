@@ -3,7 +3,7 @@ import { NoteStore } from './noteStore';
 import { PdfPreview } from './pdfPreview';
 
 export class PdfCustomProvider implements vscode.CustomReadonlyEditorProvider {
-  public static readonly viewType = 'dipe.paperReader';
+  public static readonly viewType = 'dipe.readex';
 
   private readonly _previews = new Set<PdfPreview>();
   private _activePreview: PdfPreview | undefined;

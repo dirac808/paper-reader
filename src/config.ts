@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
 
-export const DEFAULT_OUTPUT_DIRECTORY = 'paper-reader-output';
+export const DEFAULT_OUTPUT_DIRECTORY = 'readex-output';
 export const DEFAULT_AI_BASE_URL = 'https://api.deepseek.com';
 export const DEFAULT_AI_MODEL = 'deepseek-flash';
 export const DEFAULT_AI_TRANSLATION_CONCURRENCY = 6;
@@ -12,7 +12,7 @@ export const DEFAULT_TRANSLATION_PROMPT = [
   '请把每个 text 的英文学术正文准确翻译成中文。',
   '必须返回合法 JSON 数组，格式为 [{"id":"S0","translation":"译文"}]。',
   '每个输入 id 必须且只能在输出中出现一次，不要遗漏、合并或新增 id。',
-  '必须原样保留所有 {{PAPER_READER_INLINE_KEEP_0}} 和 {{PAPER_READER_KEEP_BLOCK_0}} 形式的占位符。',
+  '必须原样保留所有 {{READEX_INLINE_KEEP_0}} 和 {{READEX_KEEP_BLOCK_0}} 形式的占位符。',
   '必须保留公式、变量名、引用编号、人名、机构名、专有名词、缩写和数字。',
   '不要翻译占位符，不要添加解释，不要输出 Markdown 代码块，只输出 JSON 数组。',
 ].join('\n');
@@ -38,7 +38,7 @@ let storedSettingsMtimeMs = -1;
 
 export function initializeConfigStorage(storageRoot: string): void {
   fs.mkdirSync(storageRoot, { recursive: true });
-  storageFilePath = path.join(storageRoot, 'paper-reader-settings.json');
+  storageFilePath = path.join(storageRoot, 'readex-settings.json');
   storedSettingsCache = undefined;
 }
 
@@ -127,40 +127,40 @@ export function getAiConfig(): AiConfig {
   const config = vscode.workspace.getConfiguration();
   const configuredConcurrency = Number(
     getConfigValue<number>(
-      'paper-reader.ai.translationConcurrency',
-      'dipe-paper-reader.ai.translationConcurrency'
+      'readex.ai.translationConcurrency',
+      'dipe-readex.ai.translationConcurrency'
     ) || DEFAULT_AI_TRANSLATION_CONCURRENCY
   );
   return {
     apiKey:
-      process.env.PAPER_READER_AI_API_KEY ||
+      process.env.READEX_AI_API_KEY ||
       process.env.DEEPSEEK_API_KEY ||
       getConfigValue<string>(
-        'paper-reader.ai.apiKey',
-        'dipe-paper-reader.ai.apiKey'
+        'readex.ai.apiKey',
+        'dipe-readex.ai.apiKey'
       ) ||
-      (config.get('dipe-paper-reader.deepseek.apiKey') as string | undefined) ||
+      (config.get('dipe-readex.deepseek.apiKey') as string | undefined) ||
       '',
     baseUrl:
       getConfigValue<string>(
-        'paper-reader.ai.baseUrl',
-        'dipe-paper-reader.ai.baseUrl'
+        'readex.ai.baseUrl',
+        'dipe-readex.ai.baseUrl'
       ) ||
-      (config.get('dipe-paper-reader.deepseek.baseUrl') as
+      (config.get('dipe-readex.deepseek.baseUrl') as
         | string
         | undefined) ||
       DEFAULT_AI_BASE_URL,
     model:
       getConfigValue<string>(
-        'paper-reader.ai.model',
-        'dipe-paper-reader.ai.model'
+        'readex.ai.model',
+        'dipe-readex.ai.model'
       ) ||
-      (config.get('dipe-paper-reader.deepseek.model') as string | undefined) ||
+      (config.get('dipe-readex.deepseek.model') as string | undefined) ||
       DEFAULT_AI_MODEL,
     translationPrompt: normalizeFullTranslationPrompt(
       getConfigValue<string>(
-        'paper-reader.ai.translationPrompt',
-        'dipe-paper-reader.ai.translationPrompt'
+        'readex.ai.translationPrompt',
+        'dipe-readex.ai.translationPrompt'
       ) || DEFAULT_TRANSLATION_PROMPT
     ),
     translationConcurrency: Math.max(
@@ -174,26 +174,26 @@ export function getSelectionAiConfig(): AiConfig {
   const baseConfig = getAiConfig();
   return {
     apiKey:
-      process.env.PAPER_READER_SELECTION_AI_API_KEY ||
+      process.env.READEX_SELECTION_AI_API_KEY ||
       getConfigValue<string>(
-        'paper-reader.selectionTranslation.apiKey',
-        'dipe-paper-reader.selectionTranslation.apiKey'
+        'readex.selectionTranslation.apiKey',
+        'dipe-readex.selectionTranslation.apiKey'
       ) ||
       baseConfig.apiKey,
     baseUrl:
       getConfigValue<string>(
-        'paper-reader.selectionTranslation.baseUrl',
-        'dipe-paper-reader.selectionTranslation.baseUrl'
+        'readex.selectionTranslation.baseUrl',
+        'dipe-readex.selectionTranslation.baseUrl'
       ) || baseConfig.baseUrl,
     model:
       getConfigValue<string>(
-        'paper-reader.selectionTranslation.model',
-        'dipe-paper-reader.selectionTranslation.model'
+        'readex.selectionTranslation.model',
+        'dipe-readex.selectionTranslation.model'
       ) || baseConfig.model,
     translationPrompt:
       getConfigValue<string>(
-        'paper-reader.selectionTranslation.prompt',
-        'dipe-paper-reader.selectionTranslation.prompt'
+        'readex.selectionTranslation.prompt',
+        'dipe-readex.selectionTranslation.prompt'
       ) || DEFAULT_SELECTION_TRANSLATION_PROMPT,
     translationConcurrency: 1,
   };
@@ -203,8 +203,8 @@ export function getConfiguredOutputRoot(basePath: string): string {
   const outputDirectory =
     (
       getConfigValue<string>(
-        'paper-reader.output.directory',
-        'dipe-paper-reader.output.directory'
+        'readex.output.directory',
+        'dipe-readex.output.directory'
       ) || DEFAULT_OUTPUT_DIRECTORY
     )
       .trim()

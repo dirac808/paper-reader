@@ -1,8 +1,8 @@
 {
-  "name": "paper-reader",
+  "name": "readex",
   "displayName": "Readex",
-  "description": "Readex is a VS Code research paper reader with PDF viewing, Codex context actions, MinerU extraction, and AI translation.",
-  "version": "1.9.21",
+  "description": "Readex is a VS Code extension for reading and editing research papers with PDF viewing, Codex context actions, MinerU extraction, and AI translation.",
+  "version": "1.9.22",
   "publisher": "dirac808",
   "license": "MIT",
   "homepage": "https://github.com/dirac808/paper-reader#readme",
@@ -30,22 +30,24 @@
   ],
   "icon": "icon.png",
   "activationEvents": [
-    "onCustomEditor:dipe.paperReader",
-    "onCommand:dipe-paper-reader.openPdf",
-    "onCommand:dipe-paper-reader.testSendToCodex",
-    "onCommand:dipe-paper-reader.sendSelectionToCodex",
-    "onCommand:dipe-paper-reader.openMarkdownWysiwyg",
-    "onCommand:dipe-paper-reader.startCursorDiagnostic",
-    "onCommand:dipe-paper-reader.stopCursorDiagnostic",
-    "onCommand:dipe-paper-reader.openMarkdownTextPreview",
-    "onCommand:dipe-paper-reader.normalizeMarkdownMath",
-    "onCommand:dipe-paper-reader.selfCheck",
-    "onCommand:dipe-paper-reader.openConfiguration",
-    "onView:paper-reader.configurationView",
-    "onCommand:dipe-paper-reader.openNotes",
-    "onCommand:dipe-paper-reader.addSelectionToNotes",
-    "onCommand:dipe-paper-reader.openKnowledgeGraph",
-    "onCommand:dipe-paper-reader.translateCurrentPdf"
+    "onStartupFinished",
+    "onCustomEditor:dipe.readex",
+    "onCustomEditor:readex.markdownEditor",
+    "onCommand:dipe-readex.openPdf",
+    "onCommand:dipe-readex.testSendToCodex",
+    "onCommand:dipe-readex.sendSelectionToCodex",
+    "onCommand:dipe-readex.openMarkdownWysiwyg",
+    "onCommand:dipe-readex.startCursorDiagnostic",
+    "onCommand:dipe-readex.stopCursorDiagnostic",
+    "onCommand:dipe-readex.openMarkdownTextPreview",
+    "onCommand:dipe-readex.normalizeMarkdownMath",
+    "onCommand:dipe-readex.selfCheck",
+    "onCommand:dipe-readex.openConfiguration",
+    "onView:readex.configurationView",
+    "onCommand:dipe-readex.openNotes",
+    "onCommand:dipe-readex.addSelectionToNotes",
+    "onCommand:dipe-readex.openKnowledgeGraph",
+    "onCommand:dipe-readex.translateCurrentPdf"
   ],
   "main": "./out/src/extension",
   "contributes": {
@@ -61,16 +63,16 @@
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "paper-reader",
+          "id": "readex",
           "title": "Readex",
-          "icon": "media/paper-reader.svg"
+          "icon": "media/readex.svg"
         }
       ]
     },
     "views": {
-      "paper-reader": [
+      "readex": [
         {
-          "id": "paper-reader.configurationView",
+          "id": "readex.configurationView",
           "name": "Configuration",
           "type": "webview"
         }
@@ -78,7 +80,7 @@
     },
     "customEditors": [
       {
-        "viewType": "dipe.paperReader",
+        "viewType": "dipe.readex",
         "displayName": "Readex",
         "priority": "default",
         "selector": [
@@ -88,7 +90,7 @@
         ]
       },
       {
-        "viewType": "paper-reader.markdownEditor",
+        "viewType": "readex.markdownEditor",
         "displayName": "Readex Markdown",
         "priority": "default",
         "selector": [
@@ -103,107 +105,107 @@
     ],
     "commands": [
       {
-        "command": "dipe-paper-reader.openPdf",
+        "command": "dipe-readex.openPdf",
         "title": "Readex: Open Current PDF"
       },
       {
-        "command": "dipe-paper-reader.testSendToCodex",
+        "command": "dipe-readex.testSendToCodex",
         "title": "Readex: Test Send Selection to Codex"
       },
       {
-        "command": "dipe-paper-reader.sendSelectionToCodex",
+        "command": "dipe-readex.sendSelectionToCodex",
         "title": "Readex: Send Selection to Codex"
       },
       {
-        "command": "dipe-paper-reader.openMarkdownWysiwyg",
+        "command": "dipe-readex.openMarkdownWysiwyg",
         "title": "Readex: Open Markdown"
       },
       {
-        "command": "dipe-paper-reader.startCursorDiagnostic",
+        "command": "dipe-readex.startCursorDiagnostic",
         "title": "Readex: Start Cursor Diagnostic"
       },
       {
-        "command": "dipe-paper-reader.stopCursorDiagnostic",
+        "command": "dipe-readex.stopCursorDiagnostic",
         "title": "Readex: Stop Cursor Diagnostic"
       },
       {
-        "command": "dipe-paper-reader.openMarkdownTextPreview",
+        "command": "dipe-readex.openMarkdownTextPreview",
         "title": "Readex: Open Markdown Text Preview"
       },
       {
-        "command": "dipe-paper-reader.normalizeMarkdownMath",
+        "command": "dipe-readex.normalizeMarkdownMath",
         "title": "Readex: Normalize Markdown Math"
       },
       {
-        "command": "dipe-paper-reader.selfCheck",
+        "command": "dipe-readex.selfCheck",
         "title": "Readex: Self Check"
       },
       {
-        "command": "dipe-paper-reader.openConfiguration",
+        "command": "dipe-readex.openConfiguration",
         "title": "Readex: Open Configuration"
       },
       {
-        "command": "dipe-paper-reader.openNotes",
+        "command": "dipe-readex.openNotes",
         "title": "Readex: Open Notes"
       },
       {
-        "command": "dipe-paper-reader.addSelectionToNotes",
+        "command": "dipe-readex.addSelectionToNotes",
         "title": "Readex: Add Note"
       },
       {
-        "command": "dipe-paper-reader.openKnowledgeGraph",
+        "command": "dipe-readex.openKnowledgeGraph",
         "title": "Readex: Open Knowledge Graph"
       },
       {
-        "command": "dipe-paper-reader.translateCurrentPdf",
+        "command": "dipe-readex.translateCurrentPdf",
         "title": "Readex: Translate Current PDF"
       },
       {
-        "command": "dipe-paper-reader.batchParsePdfs",
+        "command": "dipe-readex.batchParsePdfs",
         "title": "Readex: 批量解析 PDF 为 Markdown"
       }
     ],
     "menus": {
       "explorer/context": [
         {
-          "command": "dipe-paper-reader.openPdf",
+          "command": "dipe-readex.openPdf",
           "when": "resourceFilename =~ /\\.pdf$/i",
           "group": "navigation"
         },
         {
-          "command": "dipe-paper-reader.translateCurrentPdf",
+          "command": "dipe-readex.translateCurrentPdf",
           "when": "resourceFilename =~ /\\.pdf$/i",
           "group": "navigation@2"
         },
         {
-          "command": "dipe-paper-reader.batchParsePdfs",
+          "command": "dipe-readex.batchParsePdfs",
           "when": "resourceFilename =~ /\\.pdf$/i",
           "group": "navigation@6"
         },
         {
-          "command": "dipe-paper-reader.openMarkdownWysiwyg",
+          "command": "dipe-readex.openMarkdownWysiwyg",
           "when": "resourceFilename =~ /\\.(md|markdown)$/i",
           "group": "navigation@3"
         },
         {
-          "command": "dipe-paper-reader.openMarkdownTextPreview",
+          "command": "dipe-readex.openMarkdownTextPreview",
           "when": "resourceFilename =~ /\\.(md|markdown)$/i",
           "group": "navigation@4"
         },
         {
-          "command": "dipe-paper-reader.normalizeMarkdownMath",
+          "command": "dipe-readex.normalizeMarkdownMath",
           "when": "resourceFilename =~ /\\.(md|markdown)$/i",
           "group": "navigation@5"
         }
       ],
       "editor/context": [
         {
-          "command": "dipe-paper-reader.sendSelectionToCodex",
+          "command": "dipe-readex.sendSelectionToCodex",
           "when": "editorTextFocus && editorHasSelection",
           "group": "navigation"
         },
         {
-          "command": "dipe-paper-reader.addSelectionToNotes",
+          "command": "dipe-readex.addSelectionToNotes",
           "when": "editorTextFocus && editorHasSelection && editorLangId == markdown",
           "group": "navigation"
         }
@@ -213,7 +215,7 @@
       "type": "object",
       "title": "Readex",
       "properties": {
-        "paper-reader.default.cursor": {
+        "readex.default.cursor": {
           "markdownDescription": "The default cursor tool for preview.",
           "type": "string",
           "default": "select",
@@ -222,18 +224,18 @@
             "hand"
           ]
         },
-        "paper-reader.default.scale": {
+        "readex.default.scale": {
           "markdownDescription": "The default zoom level for preview. Allowed values are `auto`, `page-actual`, `page-fit`, `page-width`, and 1-based scale values. (`1.0` means 100%)",
           "type": "string",
           "default": "auto",
           "pattern": "^(\\d+(?:\\.\\d+)?|auto|page-actual|page-fit|page-width)$"
         },
-        "paper-reader.default.sidebar": {
+        "readex.default.sidebar": {
           "markdownDescription": "Show the sidebar on load. The default visibility of sidebar for preview.",
           "type": "boolean",
           "default": false
         },
-        "paper-reader.default.scrollMode": {
+        "readex.default.scrollMode": {
           "markdownDescription": "The default scroll mode for preview.",
           "type": "string",
           "default": "vertical",
@@ -243,7 +245,7 @@
             "wrapped"
           ]
         },
-        "paper-reader.default.spreadMode": {
+        "readex.default.spreadMode": {
           "markdownDescription": "The default spread mode for preview.",
           "type": "string",
           "default": "none",
@@ -253,64 +255,64 @@
             "even"
           ]
         },
-        "paper-reader.ai.apiKey": {
-          "markdownDescription": "OpenAI-compatible API key for full PDF translation. You can also set `PAPER_READER_AI_API_KEY` or `DEEPSEEK_API_KEY`.",
+        "readex.ai.apiKey": {
+          "markdownDescription": "OpenAI-compatible API key for full PDF translation. You can also set `READEX_AI_API_KEY` or `DEEPSEEK_API_KEY`.",
           "type": "string",
           "default": ""
         },
-        "paper-reader.ai.baseUrl": {
+        "readex.ai.baseUrl": {
           "markdownDescription": "OpenAI-compatible API base URL for full PDF translation.",
           "type": "string",
           "default": "https://api.deepseek.com"
         },
-        "paper-reader.ai.model": {
+        "readex.ai.model": {
           "markdownDescription": "OpenAI-compatible model for full PDF translation.",
           "type": "string",
           "default": "deepseek-flash"
         },
-        "paper-reader.ai.translationPrompt": {
+        "readex.ai.translationPrompt": {
           "markdownDescription": "System prompt used for full PDF translation.",
           "type": "string",
-          "default": "你是科研论文 Markdown 正文翻译引擎。\n你会收到 JSON 数组，每个对象格式为 {\"id\":\"S0\",\"text\":\"英文正文\"}。\n请把每个 text 的英文学术正文准确翻译成中文。\n必须返回合法 JSON 数组，格式为 [{\"id\":\"S0\",\"translation\":\"译文\"}]。\n每个输入 id 必须且只能在输出中出现一次，不要遗漏、合并或新增 id。\n必须原样保留所有 {{PAPER_READER_INLINE_KEEP_0}} 和 {{PAPER_READER_KEEP_BLOCK_0}} 形式的占位符。\n必须保留公式、变量名、引用编号、人名、机构名、专有名词、缩写和数字。\n不要翻译占位符，不要添加解释，不要输出 Markdown 代码块，只输出 JSON 数组。"
+          "default": "你是科研论文 Markdown 正文翻译引擎。\n你会收到 JSON 数组，每个对象格式为 {\"id\":\"S0\",\"text\":\"英文正文\"}。\n请把每个 text 的英文学术正文准确翻译成中文。\n必须返回合法 JSON 数组，格式为 [{\"id\":\"S0\",\"translation\":\"译文\"}]。\n每个输入 id 必须且只能在输出中出现一次，不要遗漏、合并或新增 id。\n必须原样保留所有 {{READEX_INLINE_KEEP_0}} 和 {{READEX_KEEP_BLOCK_0}} 形式的占位符。\n必须保留公式、变量名、引用编号、人名、机构名、专有名词、缩写和数字。\n不要翻译占位符，不要添加解释，不要输出 Markdown 代码块，只输出 JSON 数组。"
         },
-        "paper-reader.ai.translationConcurrency": {
+        "readex.ai.translationConcurrency": {
           "markdownDescription": "Maximum concurrent AI requests for full PDF translation. Increase for speed; lower it if other Readex actions feel delayed while translating.",
           "type": "number",
           "default": 6,
           "minimum": 1,
           "maximum": 20
         },
-        "paper-reader.selectionTranslation.apiKey": {
-          "markdownDescription": "Optional OpenAI-compatible API key for PDF selection translation. Leave empty to inherit Readex AI API key. You can also set `PAPER_READER_SELECTION_AI_API_KEY`.",
+        "readex.selectionTranslation.apiKey": {
+          "markdownDescription": "Optional OpenAI-compatible API key for PDF selection translation. Leave empty to inherit Readex AI API key. You can also set `READEX_SELECTION_AI_API_KEY`.",
           "type": "string",
           "default": ""
         },
-        "paper-reader.selectionTranslation.baseUrl": {
+        "readex.selectionTranslation.baseUrl": {
           "markdownDescription": "Optional OpenAI-compatible API base URL for PDF selection translation. Leave empty to inherit Readex AI base URL.",
           "type": "string",
           "default": ""
         },
-        "paper-reader.selectionTranslation.model": {
+        "readex.selectionTranslation.model": {
           "markdownDescription": "Optional model for PDF selection translation. Leave empty to inherit Readex AI model.",
           "type": "string",
           "default": ""
         },
-        "paper-reader.selectionTranslation.prompt": {
+        "readex.selectionTranslation.prompt": {
           "markdownDescription": "System prompt used for PDF selection translation.",
           "type": "string",
           "default": "你是科研论文阅读助手。请把用户选中的英文学术论文片段准确翻译成中文。保留公式、变量、引用编号、人名、机构名、专有名词和缩写；不要添加解释；只输出译文。"
         },
-        "paper-reader.output.directory": {
+        "readex.output.directory": {
           "markdownDescription": "Directory for generated translations, notes, and PDF annotations. Relative paths are resolved from the current workspace root.",
           "type": "string",
-          "default": "paper-reader-output"
+          "default": "readex-output"
         },
-        "paper-reader.batch.translate": {
+        "readex.batch.translate": {
           "markdownDescription": "When batch parsing finishes, also translate every parsed PDF with the configured AI model. The batch step itself only extracts Markdown; translation is an extra pass that costs API calls.",
           "type": "boolean",
           "default": true
         },
-        "paper-reader.markdown.editMode": {
+        "readex.markdown.editMode": {
           "markdownDescription": "Default edit mode for the Readex Markdown editor. `wysiwyg` is closest to Typora; `ir` keeps more Markdown source markers visible.",
           "type": "string",
           "default": "wysiwyg",
@@ -319,7 +321,7 @@
             "ir"
           ]
         },
-        "paper-reader.markdown.editorTheme": {
+        "readex.markdown.editorTheme": {
           "markdownDescription": "Theme for the Readex Markdown editor.",
           "type": "string",
           "default": "Auto",
@@ -336,7 +338,7 @@
             "Dracula"
           ]
         },
-        "paper-reader.markdown.codeMirrorTheme": {
+        "readex.markdown.codeMirrorTheme": {
           "markdownDescription": "Code block theme for the Readex Markdown editor.",
           "type": "string",
           "default": "Auto",
@@ -354,7 +356,7 @@
             "Material Dark"
           ]
         },
-        "paper-reader.markdown.mermaidTheme": {
+        "readex.markdown.mermaidTheme": {
           "markdownDescription": "Mermaid diagram theme for the Readex Markdown editor.",
           "type": "string",
           "default": "Auto",
@@ -370,33 +372,33 @@
             "Nord"
           ]
         },
-        "paper-reader.markdown.bodyFontSize": {
+        "readex.markdown.bodyFontSize": {
           "markdownDescription": "Body text size in the Readex Markdown editor.",
           "type": "number",
           "default": 14,
           "minimum": 10,
           "maximum": 32
         },
-        "paper-reader.markdown.inlineMathFontSize": {
+        "readex.markdown.inlineMathFontSize": {
           "markdownDescription": "Inline formula size in the Readex Markdown editor.",
           "type": "number",
           "default": 15,
           "minimum": 10,
           "maximum": 32
         },
-        "paper-reader.markdown.displayMathFontSize": {
+        "readex.markdown.displayMathFontSize": {
           "markdownDescription": "Display formula size in the Readex Markdown editor.",
           "type": "number",
           "default": 18,
           "minimum": 10,
           "maximum": 32
         },
-        "paper-reader.mineru.executable": {
+        "readex.mineru.executable": {
           "markdownDescription": "Local MinerU CLI executable path. Ignored when `MinerU API URL` is configured.",
           "type": "string",
           "default": "mineru"
         },
-        "paper-reader.mineru.backend": {
+        "readex.mineru.backend": {
           "markdownDescription": "MinerU parsing backend.",
           "type": "string",
           "default": "hybrid-engine",
@@ -408,7 +410,7 @@
             "hybrid-http-client"
           ]
         },
-        "paper-reader.mineru.effort": {
+        "readex.mineru.effort": {
           "markdownDescription": "MinerU Hybrid parsing effort. `high` enables higher-accuracy parsing with image/chart analysis support and may take longer. Applies to `hybrid-*` backends.",
           "type": "string",
           "default": "high",
@@ -417,7 +419,7 @@
             "high"
           ]
         },
-        "paper-reader.mineru.modelSource": {
+        "readex.mineru.modelSource": {
           "markdownDescription": "MinerU model source. Use `local` after pre-downloading models with `mineru-models-download`; use `auto` to let MinerU choose.",
           "type": "string",
           "default": "auto",
@@ -428,12 +430,12 @@
             "local"
           ]
         },
-        "paper-reader.mineru.proxyUrl": {
+        "readex.mineru.proxyUrl": {
           "markdownDescription": "Proxy URL used only by a locally launched MinerU backend while downloading model files. It is ignored in direct remote API mode.",
           "type": "string",
           "default": ""
         },
-        "paper-reader.mineru.method": {
+        "readex.mineru.method": {
           "markdownDescription": "MinerU PDF parsing method.",
           "type": "string",
           "default": "auto",
@@ -443,12 +445,12 @@
             "ocr"
           ]
         },
-        "paper-reader.mineru.apiUrl": {
+        "readex.mineru.apiUrl": {
           "markdownDescription": "Optional MinerU 4.x API base URL (for example `http://100.104.70.99:8003/`). When configured, Readex uploads PDFs directly and does not require MinerU, Python, CUDA, or model files on this computer. The server must expose the MinerU 4.x Tasks API (`/v1/tasks`).",
           "type": "string",
           "default": "http://100.104.70.99:8003/"
         },
-        "paper-reader.mineru.tier": {
+        "readex.mineru.tier": {
           "markdownDescription": "MinerU 4.x parsing tier for remote API parsing: `flash` (fastest, native text), `basic` (small models only), `standard` (small models + VLM, recommended) or `advanced` (more computation).",
           "type": "string",
           "enum": [
@@ -465,7 +467,7 @@
           ],
           "default": "standard"
         },
-        "paper-reader.mineru.lang": {
+        "readex.mineru.lang": {
           "markdownDescription": "Optional MinerU OCR language hint. This can improve OCR accuracy, mainly for pipeline backend.",
           "type": "string",
           "default": "",
@@ -485,22 +487,22 @@
             "devanagari"
           ]
         },
-        "paper-reader.mineru.formula": {
+        "readex.mineru.formula": {
           "markdownDescription": "Enable MinerU formula parsing. This can require substantially more memory on Windows.",
           "type": "boolean",
           "default": true
         },
-        "paper-reader.mineru.table": {
+        "readex.mineru.table": {
           "markdownDescription": "Enable MinerU table parsing.",
           "type": "boolean",
           "default": true
         },
-        "paper-reader.mineru.imageAnalysis": {
+        "readex.mineru.imageAnalysis": {
           "markdownDescription": "Enable MinerU image/chart analysis for VLM and hybrid backends. Hybrid medium effort disables image/chart analysis.",
           "type": "boolean",
           "default": true
         },
-        "paper-reader.mineru.device": {
+        "readex.mineru.device": {
           "markdownDescription": "MinerU compute device preference. `cuda` sets `CUDA_VISIBLE_DEVICES`; `cpu` disables CUDA for the MinerU process.",
           "type": "string",
           "default": "auto",
@@ -510,24 +512,24 @@
             "cuda"
           ]
         },
-        "paper-reader.mineru.cudaDevice": {
+        "readex.mineru.cudaDevice": {
           "markdownDescription": "CUDA device id used when MinerU device is `cuda`.",
           "type": "string",
           "default": "0"
         },
-        "paper-reader.mineru.renderThreads": {
+        "readex.mineru.renderThreads": {
           "markdownDescription": "MinerU PDF render thread count. Lower values reduce peak memory usage.",
           "type": "number",
           "default": 1,
           "minimum": 1
         },
-        "paper-reader.mineru.processingWindowSize": {
+        "readex.mineru.processingWindowSize": {
           "markdownDescription": "MinerU processing window size. Lower values reduce peak memory usage.",
           "type": "number",
           "default": 2,
           "minimum": 1
         },
-        "paper-reader.mineru.fallbackToPdfJs": {
+        "readex.mineru.fallbackToPdfJs": {
           "markdownDescription": "Fall back to the built-in PDF.js text extractor when MinerU is unavailable or fails.",
           "type": "boolean",
           "default": false

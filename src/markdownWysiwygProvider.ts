@@ -47,7 +47,7 @@ type MarkdownOpenPayload = {
   };
 };
 
-const MARKDOWN_VIEW_TYPE = 'paper-reader.markdownEditor';
+const MARKDOWN_VIEW_TYPE = 'readex.markdownEditor';
 
 function getMarkdownResourceRoot(context: vscode.ExtensionContext): vscode.Uri {
   return vscode.Uri.file(path.join(context.extensionPath, 'media', 'markdown'));
@@ -120,7 +120,7 @@ function getMarkdownConfig(
 ): MarkdownOpenPayload['config'] {
   const config = vscode.workspace.getConfiguration(undefined, resource);
   const get = <T>(key: string, defaultValue: T): T => {
-    const value = config.get<T>(`paper-reader.markdown.${key}`);
+    const value = config.get<T>(`readex.markdown.${key}`);
     return value === undefined ? defaultValue : value;
   };
   const markdownConfig = vscode.workspace.getConfiguration('markdown');
@@ -334,7 +334,7 @@ export class MarkdownWysiwygProvider
     const flush = (): Promise<void> => sync.flush();
     const scheduleSync = (nextContent: string): void => sync.schedule(nextContent);
     const extensionVersion = String(
-      vscode.extensions.getExtension('dirac808.paper-reader')
+      vscode.extensions.getExtension('dirac808.readex')
         ?.packageJSON?.version || 'unknown'
     );
 
@@ -462,7 +462,7 @@ export class MarkdownWysiwygProvider
                 displayMath: clamp(requested.displayMath, 18),
               };
               const configuration = vscode.workspace.getConfiguration(
-                'paper-reader',
+                'readex',
                 document.uri
               );
               const workspaceFolder = vscode.workspace.getWorkspaceFolder(

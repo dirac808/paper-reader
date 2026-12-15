@@ -66,7 +66,7 @@ function findInstalledVSCode(): string | undefined {
 async function main(): Promise<void> {
   const testProfileRoot = path.join(
     os.tmpdir(),
-    `paper-reader-vscode-test-${process.pid}`
+    `readex-vscode-test-${process.pid}`
   );
   try {
     // Code.exe inherits these when npm is launched from VS Code's extension
@@ -79,8 +79,8 @@ async function main(): Promise<void> {
     // The folder containing the Extension Manifest package.json
     // Passed to `--extensionDevelopmentPath`
     const extensionDevelopmentPath = process.env
-      .PAPER_READER_TEST_EXTENSION_PATH
-      ? path.resolve(process.env.PAPER_READER_TEST_EXTENSION_PATH)
+      .READEX_TEST_EXTENSION_PATH
+      ? path.resolve(process.env.READEX_TEST_EXTENSION_PATH)
       : path.resolve(__dirname, '../../..');
 
     // The path to the extension test script
@@ -108,8 +108,8 @@ async function main(): Promise<void> {
         '--skip-release-notes',
       ],
       extensionTestsEnv: {
-        PAPER_READER_TEST_PDF:
-          process.env.PAPER_READER_TEST_PDF ||
+        READEX_TEST_PDF:
+          process.env.READEX_TEST_PDF ||
           path.resolve(extensionDevelopmentPath, '..', 'test.pdf'),
       },
     });

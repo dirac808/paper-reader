@@ -749,7 +749,7 @@ export async function runRemoteMinerU(
   );
 
   const tempRoot = await fs.promises.mkdtemp(
-    path.join(os.tmpdir(), 'paper-reader-mineru-result-')
+    path.join(os.tmpdir(), 'readex-mineru-result-')
   );
   const zipPath = path.join(tempRoot, 'result.zip');
   try {

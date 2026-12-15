@@ -4,9 +4,9 @@ Readex 是面向科研论文的 VS Code 阅读与编辑插件：阅读 PDF，通
 
 **MinerU 文档识别是核心功能之一。** Readex 作为它在 VS Code 中的前端，负责选择论文、提供解析选项、启动本地解析或上传远端任务、展示进度、接收 Markdown 与图片、保存结果并衔接翻译和编辑。模型推理由独立部署的 MinerU 完成，VSIX 不包含 Python 环境或 MinerU 模型。
 
-当前稳定版：`1.9.21`。历史 bug、根因、五阶段重构与测试记录集中在 [log.md](log.md)。
+当前稳定版：`1.9.22`。历史 bug、根因、五阶段重构与测试记录集中在 [log.md](log.md)。
 
-> 显示名称已改为 **Readex**；扩展 ID 仍是 `dirac808.paper-reader`，设置键 `paper-reader.*`、命令 ID、视图/编辑器 ID、存储路径和环境变量均保持不变，已有安装、配置、快捷键与笔记无需迁移。
+> 1.9.22 起扩展的显示名称、扩展 ID（`dirac808.readex`）、设置键（`readex.*`）、命令 ID（`dipe-readex.*`）、视图/自定义编辑器 ID、默认输出目录、存储文件名、环境变量和提示词占位符前缀全部改为 **Readex**。安装新版后会自动迁移旧版的设置、笔记库、globalStorage 与编辑器关联；安装完成后请卸载旧的 `dirac808.paper-reader` 扩展（如仍存在），然后 Reload Window。
 
 ## 目录
 
@@ -28,13 +28,13 @@ Readex 是面向科研论文的 VS Code 阅读与编辑插件：阅读 PDF，通
 
 ## 安装与开始使用
 
-1. 从 [Release](https://github.com/dirac808/paper-reader/releases/latest) 下载 `paper-reader-1.9.21.vsix`，在 VS Code 扩展面板选择 **Install from VSIX...**，或执行：
+1. 从 [Release](https://github.com/dirac808/paper-reader/releases/latest) 下载 `readex-1.9.22.vsix`，在 VS Code 扩展面板选择 **Install from VSIX...**，或执行：
 
    ```bash
-   code --install-extension paper-reader-1.9.21.vsix --force
+   code --install-extension readex-1.9.22.vsix --force
    ```
 
-   也已发布到 [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=dirac808.paper-reader)：在扩展面板搜索 **Readex**，或执行 `code --install-extension dirac808.paper-reader`。
+   也已发布到 [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=dirac808.readex)：在扩展面板搜索 **Readex**，或执行 `code --install-extension dirac808.readex`。
 
 2. 更新安装后执行 `Developer: Reload Window`。
 3. 点击活动栏的 Readex 图标打开配置视图，或运行 `Readex: Open Configuration`。按下文选择本地或远端 MinerU；要生成中文译文，还需要填写 AI API 配置。
@@ -42,7 +42,7 @@ Readex 是面向科研论文的 VS Code 阅读与编辑插件：阅读 PDF，通
 5. 在资源管理器右键 PDF，选择 `Readex: Translate Current PDF`；也可以先用 Readex 打开 PDF，再从命令面板运行该命令。进度通知会显示解析、远端排队/处理、下载和翻译等阶段。
 6. 完成后自动打开译文；识别原文和图片保存在输出目录，可单独用 `Readex: Open Markdown` 打开。
 
-**配置保存位置：** 配置面板先保存到扩展全局存储目录（`context.globalStoragePath`）下的 `paper-reader-settings.json`，再尝试同步到 VS Code 用户及当前工作区设置。读取 MinerU 配置时，内部保存值优先于 VS Code 设置。如果此前用面板保存过配置，之后只修改 `settings.json` 可能不会覆盖它；请回到面板修改对应项并保存。下文 JSON 示例适合初次配置，也可作为面板字段的填写参考。
+**配置保存位置：** 配置面板先保存到扩展全局存储目录（`context.globalStoragePath`）下的 `readex-settings.json`，再尝试同步到 VS Code 用户及当前工作区设置。读取 MinerU 配置时，内部保存值优先于 VS Code 设置。如果此前用面板保存过配置，之后只修改 `settings.json` 可能不会覆盖它；请回到面板修改对应项并保存。下文 JSON 示例适合初次配置，也可作为面板字段的填写参考。
 
 ## MinerU 识别与论文工作流
 
@@ -72,7 +72,7 @@ MinerU 上游还支持图片和 Office 文档，但插件此入口目前只接�
 | 对比项 | MinerU API 模式 | 本地 CLI 模式 |
 | --- | --- | --- |
 | 适合情况 | 轻量阅读电脑连接 GPU 主机；或复用本机常驻服务 | 在运行扩展的机器上直接处理论文 |
-| 如何选择 | `paper-reader.mineru.apiUrl` 填服务根地址 | `paper-reader.mineru.apiUrl` 留空 |
+| 如何选择 | `readex.mineru.apiUrl` 填服务根地址 | `readex.mineru.apiUrl` 留空 |
 | 阅读端依赖 | VS Code、插件、网络连接 | 可执行的 MinerU CLI、Python 环境及相应后端依赖 |
 | 模型和显卡在哪里 | API 服务所在机器 | CLI 所在机器 |
 | 文档如何到达 MinerU | 插件直接通过 HTTP(S) 上传 PDF | 插件将 PDF 文件路径传给 CLI |
@@ -132,7 +132,7 @@ $env:CUDA_VISIBLE_DEVICES = '0'
 $env:MINERU_API_MAX_CONCURRENT_REQUESTS = '1'
 $env:MINERU_PDF_RENDER_THREADS = '1'
 $env:MINERU_PROCESSING_WINDOW_SIZE = '2'
-$env:MINERU_API_OUTPUT_ROOT = "$env:LOCALAPPDATA\PaperReader\MinerUApi\tasks"
+$env:MINERU_API_OUTPUT_ROOT = "$env:LOCALAPPDATA\Readex\MinerUApi\tasks"
 & "$env:USERPROFILE\venvs\mineru\Scripts\mineru-api.exe" --host 0.0.0.0 --port 8000 --enable-vlm-preload false
 ```
 
@@ -152,14 +152,14 @@ PowerShell 中可用 `Invoke-RestMethod 'http://192.168.1.100:8000/health'`。�
 
 ```json
 {
-  "paper-reader.mineru.apiUrl": "http://192.168.1.100:8000",
-  "paper-reader.mineru.backend": "hybrid-engine",
-  "paper-reader.mineru.effort": "high",
-  "paper-reader.mineru.method": "auto",
-  "paper-reader.mineru.formula": true,
-  "paper-reader.mineru.table": true,
-  "paper-reader.mineru.imageAnalysis": true,
-  "paper-reader.mineru.fallbackToPdfJs": false
+  "readex.mineru.apiUrl": "http://192.168.1.100:8000",
+  "readex.mineru.backend": "hybrid-engine",
+  "readex.mineru.effort": "high",
+  "readex.mineru.method": "auto",
+  "readex.mineru.formula": true,
+  "readex.mineru.table": true,
+  "readex.mineru.imageAnalysis": true,
+  "readex.mineru.fallbackToPdfJs": false
 }
 ```
 
@@ -195,7 +195,7 @@ PowerShell 中可用 `Invoke-RestMethod 'http://192.168.1.100:8000/health'`。�
 
 上游任务状态在服务进程内维护；重启或开发热重载后不保证可查询旧任务。不建议为同一任务入口随意增加独立 worker 进程；多 GPU/多服务部署可参考上游 `mineru-router`，并确认入口仍满足协议 2 及同源任务 URL 要求。
 
-仓库提供 [scripts/startMinerUApi.ps1](scripts/startMinerUApi.ps1) 作为已有 Windows/Tailscale 部署参考：等待指定网卡、检查端口、配置本地模型与保守并发、保留任务 1 小时，将日志追加到 `%LOCALAPPDATA%\PaperReader\MinerUApi\logs\mineru-api.log`。其中监听 IP、端口和 Conda 可执行文件路径是原部署机器的固定值，使用前必须修改；它不会安装 MinerU、下载模型或注册系统自启动。该脚本属于源码仓库，未随 VSIX 分发。
+仓库提供 [scripts/startMinerUApi.ps1](scripts/startMinerUApi.ps1) 作为已有 Windows/Tailscale 部署参考：等待指定网卡、检查端口、配置本地模型与保守并发、保留任务 1 小时，将日志追加到 `%LOCALAPPDATA%\Readex\MinerUApi\logs\mineru-api.log`。其中监听 IP、端口和 Conda 可执行文件路径是原部署机器的固定值，使用前必须修改；它不会安装 MinerU、下载模型或注册系统自启动。该脚本属于源码仓库，未随 VSIX 分发。
 
 ## 方式 B：启动本地 MinerU CLI
 
@@ -211,15 +211,15 @@ mineru -p paper.pdf -o mineru-output -b pipeline --effort high -m auto -f true -
 
 ```json
 {
-  "paper-reader.mineru.apiUrl": "",
-  "paper-reader.mineru.executable": "C:\\Users\\YOUR_NAME\\venvs\\mineru\\Scripts\\mineru.exe",
-  "paper-reader.mineru.backend": "pipeline",
-  "paper-reader.mineru.method": "auto",
-  "paper-reader.mineru.modelSource": "modelscope",
-  "paper-reader.mineru.proxyUrl": "",
-  "paper-reader.mineru.device": "auto",
-  "paper-reader.mineru.renderThreads": 1,
-  "paper-reader.mineru.processingWindowSize": 2
+  "readex.mineru.apiUrl": "",
+  "readex.mineru.executable": "C:\\Users\\YOUR_NAME\\venvs\\mineru\\Scripts\\mineru.exe",
+  "readex.mineru.backend": "pipeline",
+  "readex.mineru.method": "auto",
+  "readex.mineru.modelSource": "modelscope",
+  "readex.mineru.proxyUrl": "",
+  "readex.mineru.device": "auto",
+  "readex.mineru.renderThreads": 1,
+  "readex.mineru.processingWindowSize": 2
 }
 ```
 
@@ -237,26 +237,26 @@ Linux 可把 `executable` 改为 `/home/YOUR_NAME/.venvs/mineru/bin/mineru`；�
 
 ## MinerU 配置项完整说明
 
-以下各项均以 **`paper-reader.mineru.`** 为前缀。默认值以插件 `package.json` 注册值为准；它们不一定与 MinerU CLI 默认值相同。
+以下各项均以 **`readex.mineru.`** 为前缀。默认值以插件 `package.json` 注册值为准；它们不一定与 MinerU CLI 默认值相同。
 
 | 完整设置键 | 默认值 / 选项 | 作用与适用范围 |
 | --- | --- | --- |
-| `paper-reader.mineru.apiUrl` | `""` | 非空走直接 API 模式；空值走 CLI |
-| `paper-reader.mineru.executable` | `"mineru"` | 仅 CLI：MinerU 可执行文件路径 |
-| `paper-reader.mineru.backend` | `hybrid-engine`；`pipeline`、`vlm-engine`、`vlm-http-client`、`hybrid-http-client` | 两种模式均传递，详见下面的后端选择 |
-| `paper-reader.mineru.effort` | `high` / `medium` | hybrid 解析强度；`high` 支持图片/图表分析，`medium` 会关闭该分析；上游 3.4.0 CLI 默认是 `medium` |
-| `paper-reader.mineru.method` | `auto` / `txt` / `ocr` | pipeline/hybrid 的解析方式；`auto` 自动判定、`txt` 使用文本提取路径、`ocr` 强制 OCR |
-| `paper-reader.mineru.lang` | `""` | OCR 语言提示，主要作用于 pipeline；可选 `ch`、`ch_server`、`korean`、`ta`、`te`、`ka`、`th`、`el`、`arabic`、`east_slavic`、`cyrillic`、`devanagari` |
-| `paper-reader.mineru.formula` | `true` | 请求启用公式识别 |
-| `paper-reader.mineru.table` | `true` | 请求启用表格识别 |
-| `paper-reader.mineru.imageAnalysis` | `true` | VLM/hybrid 图片和图表分析；它不等同于下载/保存图片，远端返回图片资源仍单独启用 |
-| `paper-reader.mineru.modelSource` | `auto`；`huggingface`、`modelscope`、`local` | 仅 CLI：转换成 `MINERU_MODEL_SOURCE`；`auto` 从子进程环境移除此变量，交由 MinerU 决定 |
-| `paper-reader.mineru.proxyUrl` | `""` | 仅 CLI：本地模型后端且来源不是 `local` 时，将非空值写入子进程 HTTP/HTTPS/ALL_PROXY；不会代理插件的直接 API 请求 |
-| `paper-reader.mineru.device` | `auto` / `cpu` / `cuda` | 仅 CLI：`auto` 保留环境；`cpu` 将 `CUDA_VISIBLE_DEVICES=-1`，`cuda` 使用下一项；实际后端仍需支持所选硬件 |
-| `paper-reader.mineru.cudaDevice` | `"0"` | 仅 CLI 且 `device=cuda` 时写入 `CUDA_VISIBLE_DEVICES` |
-| `paper-reader.mineru.renderThreads` | `1`，最小 1 | 仅 CLI：`MINERU_PDF_RENDER_THREADS`，降低可减少峰值内存 |
-| `paper-reader.mineru.processingWindowSize` | `2`，最小 1 | 仅 CLI：`MINERU_PROCESSING_WINDOW_SIZE`，在内存和吞吐间取舍 |
-| `paper-reader.mineru.fallbackToPdfJs` | `false` | MinerU 失败后是否降级到 PDF.js 文本提取；两种模式都适用，不提供 MinerU 等价的 OCR、公式/表格结构识别 |
+| `readex.mineru.apiUrl` | `""` | 非空走直接 API 模式；空值走 CLI |
+| `readex.mineru.executable` | `"mineru"` | 仅 CLI：MinerU 可执行文件路径 |
+| `readex.mineru.backend` | `hybrid-engine`；`pipeline`、`vlm-engine`、`vlm-http-client`、`hybrid-http-client` | 两种模式均传递，详见下面的后端选择 |
+| `readex.mineru.effort` | `high` / `medium` | hybrid 解析强度；`high` 支持图片/图表分析，`medium` 会关闭该分析；上游 3.4.0 CLI 默认是 `medium` |
+| `readex.mineru.method` | `auto` / `txt` / `ocr` | pipeline/hybrid 的解析方式；`auto` 自动判定、`txt` 使用文本提取路径、`ocr` 强制 OCR |
+| `readex.mineru.lang` | `""` | OCR 语言提示，主要作用于 pipeline；可选 `ch`、`ch_server`、`korean`、`ta`、`te`、`ka`、`th`、`el`、`arabic`、`east_slavic`、`cyrillic`、`devanagari` |
+| `readex.mineru.formula` | `true` | 请求启用公式识别 |
+| `readex.mineru.table` | `true` | 请求启用表格识别 |
+| `readex.mineru.imageAnalysis` | `true` | VLM/hybrid 图片和图表分析；它不等同于下载/保存图片，远端返回图片资源仍单独启用 |
+| `readex.mineru.modelSource` | `auto`；`huggingface`、`modelscope`、`local` | 仅 CLI：转换成 `MINERU_MODEL_SOURCE`；`auto` 从子进程环境移除此变量，交由 MinerU 决定 |
+| `readex.mineru.proxyUrl` | `""` | 仅 CLI：本地模型后端且来源不是 `local` 时，将非空值写入子进程 HTTP/HTTPS/ALL_PROXY；不会代理插件的直接 API 请求 |
+| `readex.mineru.device` | `auto` / `cpu` / `cuda` | 仅 CLI：`auto` 保留环境；`cpu` 将 `CUDA_VISIBLE_DEVICES=-1`，`cuda` 使用下一项；实际后端仍需支持所选硬件 |
+| `readex.mineru.cudaDevice` | `"0"` | 仅 CLI 且 `device=cuda` 时写入 `CUDA_VISIBLE_DEVICES` |
+| `readex.mineru.renderThreads` | `1`，最小 1 | 仅 CLI：`MINERU_PDF_RENDER_THREADS`，降低可减少峰值内存 |
+| `readex.mineru.processingWindowSize` | `2`，最小 1 | 仅 CLI：`MINERU_PROCESSING_WINDOW_SIZE`，在内存和吞吐间取舍 |
+| `readex.mineru.fallbackToPdfJs` | `false` | MinerU 失败后是否降级到 PDF.js 文本提取；两种模式都适用，不提供 MinerU 等价的 OCR、公式/表格结构识别 |
 
 `lang` 留空时，本地 CLI 不传 `-l`；直接 API 模式会提交 `lang_list=ch`。`ch` 也是上游常见默认 OCR 选项，包含中英文场景，不要自行填写未注册的 `en`。识别开关的实际效果受后端和服务器环境变量影响。
 
@@ -303,7 +303,7 @@ mineru-models-download
 }
 ```
 
-上例为 `mineru.json` 的相关字段示意，请保留现有文件其他配置，将路径替换为下载工具输出的实际模型根目录。然后本地插件设置 `paper-reader.mineru.modelSource=local`；远端服务则设置 `MINERU_MODEL_SOURCE=local` 后启动。Windows 默认配置文件为 `%USERPROFILE%\mineru.json`，Linux 为 `~/mineru.json`；`MINERU_TOOLS_CONFIG_JSON` 可指定其他配置路径，必须在对应进程环境中设置。
+上例为 `mineru.json` 的相关字段示意，请保留现有文件其他配置，将路径替换为下载工具输出的实际模型根目录。然后本地插件设置 `readex.mineru.modelSource=local`；远端服务则设置 `MINERU_MODEL_SOURCE=local` 后启动。Windows 默认配置文件为 `%USERPROFILE%\mineru.json`，Linux 为 `~/mineru.json`；`MINERU_TOOLS_CONFIG_JSON` 可指定其他配置路径，必须在对应进程环境中设置。
 
 MinerU 配置文件还支持 LaTeX 分隔符和 LLM 辅助标题分级等上游能力。为配合论文 Markdown 编辑流程，建议保留默认行内 `$...$` 和独立 `$$...$$` 分隔符。MinerU 的标题辅助 LLM 配置与 Readex 的正文翻译 API 相互独立，插件不会替你同步二者的密钥、地址或模型。
 
@@ -324,7 +324,7 @@ python -c "import torch; print(torch.__version__); print(torch.cuda.is_available
 默认保存位置：
 
 ```text
-paper-reader-output/
+readex-output/
 └─ translations/
    └─ <PDF 文件名，不含扩展名>/
       ├─ <论文名>.mineru-original.md
@@ -333,7 +333,7 @@ paper-reader-output/
          └─ images/
 ```
 
-`paper-reader.output.directory` 默认 `paper-reader-output`，可以改为绝对路径。相对路径以第一个工作区目录为基准；未打开工作区时以 PDF 所在目录为基准。目录名会清理不合法字符。目前译文仍使用 `.deepseek-zh.md` 文件名，即使实际配置了其他 OpenAI-compatible 服务。
+`readex.output.directory` 默认 `readex-output`，可以改为绝对路径。相对路径以第一个工作区目录为基准；未打开工作区时以 PDF 所在目录为基准。目录名会清理不合法字符。目前译文仍使用 `.deepseek-zh.md` 文件名，即使实际配置了其他 OpenAI-compatible 服务。
 
 插件复制识别 Markdown 同级的 `images` 目录到 `assets/images`，并将 Markdown 图片路径 `images/...` 改写为 `assets/images/...`。原文和译文共用这些图片；移动结果时应连同整篇论文目录一起移动。插件保留的是整理后的 Markdown 和图片，不会把 MinerU 的全部中间 JSON、可视化调试 PDF 或 ZIP 永久保存到此目录。
 
@@ -350,13 +350,13 @@ MinerU 负责“看懂文档结构并提取内容”，AI API 负责“翻译正
 
 | 设置 | 默认值 / 用途 |
 | --- | --- |
-| `paper-reader.ai.baseUrl` | `https://api.deepseek.com`，可替换为 OpenAI-compatible 地址 |
-| `paper-reader.ai.model` | `deepseek-v4-flash`，应改为供应商实际可用模型 |
-| `paper-reader.ai.apiKey` | 默认为空，填翻译服务密钥 |
-| `paper-reader.ai.translationConcurrency` | 默认 `6`，范围 `1–20`，控制翻译批次并发，不是 MinerU 解析并发 |
-| `paper-reader.ai.translationPrompt` | 正文翻译提示词，保留默认的 JSON 与占位符约定 |
+| `readex.ai.baseUrl` | `https://api.deepseek.com`，可替换为 OpenAI-compatible 地址 |
+| `readex.ai.model` | `deepseek-v4-flash`，应改为供应商实际可用模型 |
+| `readex.ai.apiKey` | 默认为空，填翻译服务密钥 |
+| `readex.ai.translationConcurrency` | 默认 `6`，范围 `1–20`，控制翻译批次并发，不是 MinerU 解析并发 |
+| `readex.ai.translationPrompt` | 正文翻译提示词，保留默认的 JSON 与占位符约定 |
 
-API 密钥也可通过启动 VS Code 时的环境变量提供，读取顺序是 `PAPER_READER_AI_API_KEY`、`DEEPSEEK_API_KEY`、配置值。API 模式下 PDF 会上传给 MinerU 服务器；翻译阶段将处理后的正文段落发送给所配置的翻译服务。
+API 密钥也可通过启动 VS Code 时的环境变量提供，读取顺序是 `READEX_AI_API_KEY`、`DEEPSEEK_API_KEY`、配置值。API 模式下 PDF 会上传给 MinerU 服务器；翻译阶段将处理后的正文段落发送给所配置的翻译服务。
 
 翻译前插件保护公式、代码块、图片引用、行内代码等内容，以占位符组织正文批次，收到结果后恢复这些内容。它不能纠正识别阶段已经丢失的公式或阅读顺序；遇到识别质量问题，应先查看 `.mineru-original.md`，调整 MinerU 并重新生成，再翻译。
 
@@ -550,7 +550,7 @@ Windows 集成测试可用 `VSCODE_TEST_EXECUTABLE` 指定实际 `Code.exe` 路�
 
 ## 实现依据与上游文档
 
-本文于 **2026-10-19** 按当前插件实现（`1.6.1`）及本地 `MinerU` 源码核对。上游参考快照为 **3.4.0，提交 `3e602918`（2026-06-18）**；本地目录为 `E:\Desktop\repo\paper-reader\MinerU`，仅是本次参考位置，使用插件无需克隆到此路径。此版本说明不是对 GitHub 最新版本的声明；升级上游时先检查 CLI 参数与 API 协议兼容性。
+本文于 **2026-10-19** 按当前插件实现（`1.6.1`）及本地 `MinerU` 源码核对。上游参考快照为 **3.4.0，提交 `3e602918`（2026-06-18）**；本地目录为 `E:\Desktop\repo\readex\MinerU`，仅是本次参考位置，使用插件无需克隆到此路径。此版本说明不是对 GitHub 最新版本的声明；升级上游时先检查 CLI 参数与 API 协议兼容性。
 
 | 实现文件 | 职责 |
 | --- | --- |

@@ -47,9 +47,9 @@ export type CancellationSignal = {
 };
 
 const MAX_TOKENS_FIELD = 'max_tokens';
-const PLACEHOLDER_PREFIX = 'PAPER_READER_KEEP_BLOCK_';
-const TRANSLATION_PREFIX = 'PAPER_READER_TRANSLATE_';
-const INLINE_PLACEHOLDER_PREFIX = 'PAPER_READER_INLINE_KEEP_';
+const PLACEHOLDER_PREFIX = 'READEX_KEEP_BLOCK_';
+const TRANSLATION_PREFIX = 'READEX_TRANSLATE_';
+const INLINE_PLACEHOLDER_PREFIX = 'READEX_INLINE_KEEP_';
 const MAX_TRANSLATION_BATCH_CHARS = 4000;
 const MAX_TRANSLATION_RESPONSE_TOKENS = 8192;
 const MAX_TRANSLATION_CONCURRENCY = 20;
@@ -66,7 +66,7 @@ function yieldToEventLoop(): Promise<void> {
 }
 
 function getMissingApiKeyMessage(): string {
-  return 'AI API key is missing. Set PAPER_READER_AI_API_KEY, DEEPSEEK_API_KEY, or paper-reader.ai.apiKey.';
+  return 'AI API key is missing. Set READEX_AI_API_KEY, DEEPSEEK_API_KEY, or readex.ai.apiKey.';
 }
 
 type PostJsonImplementation = <T>(
@@ -338,7 +338,7 @@ function protectMarkdownBlocks(markdown: string): MarkdownProtection {
 function protectInlineContent(text: string): InlineProtection {
   const fragments: string[] = [];
   const patterns = [
-    /\{\{PAPER_READER_KEEP_BLOCK_\d+\}\}/g,
+    /\{\{READEX_KEEP_BLOCK_\d+\}\}/g,
     /\[[^\]\n]+\]\([^)]+\)/g,
     /`[^`\n]+`/g,
     /\$[^$\n]+\$/g,
@@ -371,7 +371,7 @@ function isMostlyNonProse(text: string): boolean {
   if (!trimmed) {
     return true;
   }
-  if (/^\{\{PAPER_READER_KEEP_BLOCK_\d+\}\}$/.test(trimmed)) {
+  if (/^\{\{READEX_KEEP_BLOCK_\d+\}\}$/.test(trimmed)) {
     return true;
   }
   if (/^[-=*_~|:\s]+$/.test(trimmed)) {
@@ -389,7 +389,7 @@ function isProtectedOrStructuralBlock(block: string): boolean {
   if (!trimmed) {
     return true;
   }
-  if (/^\{\{PAPER_READER_KEEP_BLOCK_\d+\}\}$/.test(trimmed)) {
+  if (/^\{\{READEX_KEEP_BLOCK_\d+\}\}$/.test(trimmed)) {
     return true;
   }
   if (/^!\[[^\]]*\]\([^)]+\)$/.test(trimmed)) {
@@ -590,7 +590,7 @@ function buildMarkdownTranslationMessages(
     'Return only a valid JSON array. Do not wrap it in Markdown fences.',
     'Every input id must appear exactly once in the output.',
     'Each output item must be shaped like {"id":"S0","translation":"..."}.',
-    'Preserve placeholders such as {{PAPER_READER_INLINE_KEEP_0}} and {{PAPER_READER_KEEP_BLOCK_0}} exactly.',
+    'Preserve placeholders such as {{READEX_INLINE_KEEP_0}} and {{READEX_KEEP_BLOCK_0}} exactly.',
     'Do not translate placeholders, variable names, abbreviations, citations, or numbers.',
     'Keep any existing Markdown emphasis markers (**) exactly where they are; never add, remove or move them.',
     retryReason ? `Previous response was invalid: ${retryReason}` : '',

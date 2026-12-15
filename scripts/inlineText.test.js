@@ -65,7 +65,7 @@ assert.strictEqual(dollar.content, "x");
 assert.strictEqual(dollar.delimiter, "$");
 
 // 4. Identifiers with underscores are not emphasis.
-assert.deepStrictEqual(kinds("paper_reader_api_url"), ["text"]);
+assert.deepStrictEqual(kinds("readex_api_url"), ["text"]);
 assert.deepStrictEqual(kinds("some__name"), ["text"]);
 // A leading `__name__` is strong by Markdown's own rules; only mid-word runs are left alone.
 assert.deepStrictEqual(kinds("__init__"), ["strong"]);
@@ -89,7 +89,7 @@ assert.deepStrictEqual(kinds("a **b** c *d* $e$ \\(f\\)"), [
 // 8. Contiguity covers every case above, including the mixed one.
 for (const value of [
   "", "plain", "**x**", "a **b** c", "*i*", "`c`", "$x$", "\\(y\\)",
-  "a **b** c *d* $e$ \\(f\\)", "paper_reader_api_url", "some__name",
+  "a **b** c *d* $e$ \\(f\\)", "readex_api_url", "some__name",
   "\\*not em\\*", "**unclosed", "``", "中文 **粗体** 结束",
 ]) {
   assertCoversSource(value);

@@ -170,7 +170,7 @@ function createMathBlockRule(): MarkdownBlockRule {
         return false;
       }
       if (!silent) {
-        const token = state.push('paper_reader_math_block', 'math', 0);
+        const token = state.push('readex_math_block', 'math', 0);
         token.block = true;
         token.content = contentLines.join('\n').trim();
         token.map = [startLine, nextLine + 1];
@@ -196,7 +196,7 @@ function createMathBlockRule(): MarkdownBlockRule {
     const inlineClose = firstContent.indexOf(closer);
     if (inlineClose !== -1) {
       if (!silent) {
-        const token = state.push('paper_reader_math_block', 'math', 0);
+        const token = state.push('readex_math_block', 'math', 0);
         token.block = true;
         token.content = firstContent.slice(0, inlineClose).trim();
         token.map = [startLine, startLine + 1];
@@ -225,7 +225,7 @@ function createMathBlockRule(): MarkdownBlockRule {
     }
 
     if (!silent) {
-      const token = state.push('paper_reader_math_block', 'math', 0);
+      const token = state.push('readex_math_block', 'math', 0);
       token.block = true;
       token.content = contentLines.join('\n').trim();
       token.map = [startLine, nextLine + 1];
@@ -264,7 +264,7 @@ function createMathInlineRule(): MarkdownInlineRule {
     }
 
     if (!silent) {
-      const token = state.push('paper_reader_math_inline', 'math', 0);
+      const token = state.push('readex_math_inline', 'math', 0);
       token.content = source.slice(contentStart, contentEnd);
       token.markup = opener;
     }
@@ -276,18 +276,18 @@ function createMathInlineRule(): MarkdownInlineRule {
 export function extendMarkdownItWithMath(md: MarkdownIt): MarkdownIt {
   md.block.ruler.before(
     'blockquote',
-    'paper_reader_math_block',
+    'readex_math_block',
     createMathBlockRule(),
     { alt: ['paragraph', 'reference', 'blockquote', 'list'] }
   );
   md.inline.ruler.before(
     'escape',
-    'paper_reader_math_inline',
+    'readex_math_inline',
     createMathInlineRule()
   );
-  md.renderer.rules['paper_reader_math_block'] = (tokens, index): string =>
+  md.renderer.rules['readex_math_block'] = (tokens, index): string =>
     `<p>${renderMath(tokens[index].content, true)}</p>\n`;
-  md.renderer.rules['paper_reader_math_inline'] = (tokens, index): string =>
+  md.renderer.rules['readex_math_inline'] = (tokens, index): string =>
     renderMath(tokens[index].content, false);
   return md;
 }

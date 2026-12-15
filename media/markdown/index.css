@@ -245,19 +245,19 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     text-decoration: underline;
 }
 
-.paper-reader-md-note-layer {
+.readex-md-note-layer {
     position: absolute;
     inset: 0;
     z-index: 20;
     pointer-events: none;
 }
 
-::highlight(paper-reader-markdown-annotations) {
+::highlight(readex-markdown-annotations) {
     background: rgba(245, 215, 110, 0.26);
     color: inherit;
 }
 
-.paper-reader-md-note-anchor {
+.readex-md-note-anchor {
     position: absolute;
     z-index: 1;
     display: inline-flex;
@@ -275,16 +275,16 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     vertical-align: text-bottom;
 }
 
-.paper-reader-md-note-anchor:hover {
+.readex-md-note-anchor:hover {
     background: color-mix(in srgb, var(--ctx-icon-notes, #cca700) 28%, var(--vscode-editor-background, transparent));
 }
 
-.paper-reader-md-note-anchor .codicon {
+.readex-md-note-anchor .codicon {
     font-size: 13px;
     line-height: 1;
 }
 
-.paper-reader-md-note-highlight {
+.readex-md-note-highlight {
     position: absolute;
     min-height: 1.2em;
     border-radius: 3px;
@@ -339,7 +339,7 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
 
 /* CodeMirror 6 live preview surface. The document remains a normal CM document;
    only visible formula and image ranges are replaced with widgets. */
-#paper-reader-shell {
+#readex-shell {
     position: relative;
     display: grid;
     grid-template-rows: 36px minmax(0, 1fr);
@@ -348,7 +348,7 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     background: var(--vscode-editor-background);
 }
 
-#paper-reader-font-panel {
+#readex-font-panel {
     position: absolute;
     top: 34px;
     right: 38px;
@@ -366,7 +366,7 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     font: 13px/20px var(--vscode-font-family, sans-serif);
 }
 
-#paper-reader-table-panel {
+#readex-table-panel {
     position: absolute;
     top: 42px;
     right: 14px;
@@ -381,18 +381,18 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     font-size: var(--vscode-font-size, 13px);
 }
 
-#paper-reader-table-panel[hidden] {
+#readex-table-panel[hidden] {
     display: none;
 }
 
-.paper-reader-table-panel-header {
+.readex-table-panel-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     margin-bottom: 10px;
 }
 
-.paper-reader-table-panel-header button {
+.readex-table-panel-header button {
     width: 24px;
     height: 24px;
     padding: 0;
@@ -402,7 +402,7 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     cursor: pointer;
 }
 
-#paper-reader-table-panel label {
+#readex-table-panel label {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -410,7 +410,7 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     margin: 8px 0;
 }
 
-#paper-reader-table-panel input {
+#readex-table-panel input {
     width: 74px;
     box-sizing: border-box;
     padding: 4px 6px;
@@ -419,14 +419,14 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     background: var(--vscode-input-background, var(--vscode-editor-background));
 }
 
-.paper-reader-table-panel-actions {
+.readex-table-panel-actions {
     display: flex;
     justify-content: flex-end;
     gap: 6px;
     margin-top: 12px;
 }
 
-.paper-reader-table-panel-actions button {
+.readex-table-panel-actions button {
     padding: 4px 9px;
     border: 1px solid var(--vscode-button-border, transparent);
     color: var(--vscode-button-foreground);
@@ -434,28 +434,28 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     cursor: pointer;
 }
 
-.paper-reader-table-panel-actions button:last-child {
+.readex-table-panel-actions button:last-child {
     color: var(--vscode-button-secondaryForeground, var(--vscode-button-foreground));
     background: var(--vscode-button-secondaryBackground, transparent);
 }
 
-#paper-reader-font-panel[hidden] {
+#readex-font-panel[hidden] {
     display: none;
 }
 
-.paper-reader-font-panel-header,
-#paper-reader-font-panel label,
-#paper-reader-font-panel label > span {
+.readex-font-panel-header,
+#readex-font-panel label,
+#readex-font-panel label > span {
     display: flex;
     align-items: center;
 }
 
-.paper-reader-font-panel-header,
-#paper-reader-font-panel label {
+.readex-font-panel-header,
+#readex-font-panel label {
     justify-content: space-between;
 }
 
-.paper-reader-font-panel-header button {
+.readex-font-panel-header button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -469,18 +469,18 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     cursor: pointer;
 }
 
-.paper-reader-font-panel-header button:hover,
-.paper-reader-font-panel-header button:focus-visible {
+.readex-font-panel-header button:hover,
+.readex-font-panel-header button:focus-visible {
     background: var(--vscode-toolbar-hoverBackground, var(--vscode-list-hoverBackground));
     outline: none;
 }
 
-#paper-reader-font-panel label > span {
+#readex-font-panel label > span {
     gap: 5px;
     color: var(--vscode-descriptionForeground, currentColor);
 }
 
-#paper-reader-font-panel input {
+#readex-font-panel input {
     width: 58px;
     height: 24px;
     box-sizing: border-box;
@@ -492,12 +492,12 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     font: inherit;
 }
 
-#paper-reader-font-panel input:focus {
+#readex-font-panel input:focus {
     border-color: var(--vscode-focusBorder);
     outline: none;
 }
 
-#paper-reader-font-panel .paper-reader-font-reset {
+#readex-font-panel .readex-font-reset {
     min-height: 26px;
     border: 1px solid var(--vscode-button-border, transparent);
     border-radius: 2px;
@@ -507,11 +507,11 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     cursor: pointer;
 }
 
-#paper-reader-font-panel .paper-reader-font-reset:hover {
+#readex-font-panel .readex-font-reset:hover {
     background: var(--vscode-button-secondaryHoverBackground, var(--vscode-button-hoverBackground));
 }
 
-#paper-reader-toolbar {
+#readex-toolbar {
     display: flex;
     align-items: center;
     gap: 2px;
@@ -523,7 +523,7 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     overflow: hidden;
 }
 
-#paper-reader-toolbar button {
+#readex-toolbar button {
     display: inline-flex;
     flex: 0 0 28px;
     align-items: center;
@@ -538,15 +538,15 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     cursor: pointer;
 }
 
-#paper-reader-toolbar button:hover,
-#paper-reader-toolbar button:focus-visible,
-#paper-reader-toolbar button[aria-pressed="true"] {
+#readex-toolbar button:hover,
+#readex-toolbar button:focus-visible,
+#readex-toolbar button[aria-pressed="true"] {
     border-color: var(--vscode-toolbar-hoverOutline, transparent);
     background: var(--vscode-toolbar-hoverBackground, var(--vscode-list-hoverBackground));
     outline: none;
 }
 
-.paper-reader-toolbar-separator {
+.readex-toolbar-separator {
     flex: 0 0 1px;
     width: 1px;
     height: 18px;
@@ -554,17 +554,17 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     background: var(--vscode-editorWidget-border, var(--vscode-panel-border));
 }
 
-.paper-reader-toolbar-spacer {
+.readex-toolbar-spacer {
     flex: 1 1 auto;
 }
 
-#paper-reader-workspace {
+#readex-workspace {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     min-height: 0;
 }
 
-#paper-reader-outline {
+#readex-outline {
     width: min(280px, 32vw);
     min-width: 180px;
     border-right: 1px solid var(--vscode-editorWidget-border, var(--vscode-panel-border));
@@ -572,11 +572,11 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     overflow: auto;
 }
 
-#paper-reader-outline[hidden] {
+#readex-outline[hidden] {
     display: none;
 }
 
-.paper-reader-outline-item {
+.readex-outline-item {
     display: block;
     width: 100%;
     min-height: 28px;
@@ -592,19 +592,19 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     cursor: pointer;
 }
 
-.paper-reader-outline-item:hover,
-.paper-reader-outline-item:focus-visible {
+.readex-outline-item:hover,
+.readex-outline-item:focus-visible {
     background: var(--vscode-list-hoverBackground);
     outline: none;
 }
 
-.paper-reader-outline-item[data-level="2"] { padding-left: 22px; }
-.paper-reader-outline-item[data-level="3"] { padding-left: 34px; }
-.paper-reader-outline-item[data-level="4"] { padding-left: 46px; }
-.paper-reader-outline-item[data-level="5"] { padding-left: 58px; }
-.paper-reader-outline-item[data-level="6"] { padding-left: 70px; }
+.readex-outline-item[data-level="2"] { padding-left: 22px; }
+.readex-outline-item[data-level="3"] { padding-left: 34px; }
+.readex-outline-item[data-level="4"] { padding-left: 46px; }
+.readex-outline-item[data-level="5"] { padding-left: 58px; }
+.readex-outline-item[data-level="6"] { padding-left: 70px; }
 
-#paper-reader-editor {
+#readex-editor {
     position: relative;
     grid-column: 2;
     width: 100%;
@@ -614,26 +614,26 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     background: var(--vscode-editor-background);
 }
 
-#paper-reader-editor .cm-editor {
+#readex-editor .cm-editor {
     height: 100%;
     color: var(--vscode-editor-foreground);
     background: var(--vscode-editor-background);
 }
 
-#paper-reader-editor .cm-content {
+#readex-editor .cm-content {
     width: 100%;
     min-width: 100%;
     box-sizing: border-box;
     caret-color: var(--vscode-editorCursor-foreground, currentColor);
-    font-size: var(--paper-reader-body-font-size, 14px);
+    font-size: var(--readex-body-font-size, 14px);
     line-height: 1.6;
 }
 
-#paper-reader-editor .cm-scroller {
-    font-family: var(--paper-reader-md-font-family, -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", system-ui, "Ubuntu", "Droid Sans", sans-serif);
+#readex-editor .cm-scroller {
+    font-family: var(--readex-md-font-family, -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", system-ui, "Ubuntu", "Droid Sans", sans-serif);
 }
 
-#paper-reader-editor .cm-line {
+#readex-editor .cm-line {
     width: 100%;
     min-width: 100%;
     max-width: none;
@@ -641,25 +641,25 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     box-sizing: border-box;
 }
 
-#paper-reader-editor .cm-panels {
+#readex-editor .cm-panels {
     color: var(--vscode-editorWidget-foreground, var(--vscode-editor-foreground));
     background: var(--vscode-editorWidget-background, var(--vscode-editor-background));
     border-color: var(--vscode-editorWidget-border, var(--vscode-panel-border));
     font: 13px/20px var(--vscode-font-family, sans-serif);
 }
 
-#paper-reader-editor .cm-search {
+#readex-editor .cm-search {
     padding: 5px 8px;
 }
 
-#paper-reader-editor .cm-search input,
-#paper-reader-editor .cm-search button,
-#paper-reader-editor .cm-search label {
+#readex-editor .cm-search input,
+#readex-editor .cm-search button,
+#readex-editor .cm-search label {
     color: inherit;
     font: inherit;
 }
 
-#paper-reader-editor .cm-search input {
+#readex-editor .cm-search input {
     height: 24px;
     border: 1px solid var(--vscode-input-border, transparent);
     border-radius: 2px;
@@ -667,12 +667,12 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     background: var(--vscode-input-background, var(--vscode-editor-background));
 }
 
-#paper-reader-editor .cm-search input:focus {
+#readex-editor .cm-search input:focus {
     border-color: var(--vscode-focusBorder);
     outline: none;
 }
 
-#paper-reader-editor .cm-search button {
+#readex-editor .cm-search button {
     min-height: 24px;
     border: 1px solid var(--vscode-button-border, transparent);
     border-radius: 2px;
@@ -681,16 +681,16 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     cursor: pointer;
 }
 
-#paper-reader-editor .cm-search button:hover {
+#readex-editor .cm-search button:hover {
     background: var(--vscode-button-secondaryHoverBackground, var(--vscode-button-hoverBackground));
 }
 
-#paper-reader-editor .cm-line.cm-header {
+#readex-editor .cm-line.cm-header {
     font-weight: 600;
 }
 
-.paper-reader-cm-math,
-.paper-reader-cm-image {
+.readex-cm-math,
+.readex-cm-image {
     display: block;
     max-width: min(100%, 1100px);
     margin: 12px auto;
@@ -703,16 +703,16 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     text-align: center;
 }
 
-.paper-reader-cm-math {
+.readex-cm-math {
     position: relative;
     width: min(100%, 1100px);
     box-sizing: border-box;
     font-family: var(--vscode-editor-font-family, monospace);
-    font-size: var(--paper-reader-body-font-size, 14px);
+    font-size: var(--readex-body-font-size, 14px);
 }
 
 /* Copy-source button on display-math blocks and tables, pinned to the top-right of the block. */
-.paper-reader-cm-block-copy {
+.readex-cm-block-copy {
     position: absolute;
     top: 2px;
     right: 2px;
@@ -733,18 +733,18 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     transition: opacity 0.08s ease-in, border-color 0.08s ease-in, color 0.08s ease-in;
 }
 
-.paper-reader-cm-block-copy:hover,
-.paper-reader-cm-block-copy:focus-visible {
+.readex-cm-block-copy:hover,
+.readex-cm-block-copy:focus-visible {
     opacity: 1;
     border-color: var(--vscode-focusBorder);
     color: var(--vscode-editor-foreground);
 }
 
-.paper-reader-cm-block-copy .codicon {
+.readex-cm-block-copy .codicon {
     font-size: 12px;
 }
 
-.paper-reader-cm-block-copy--copied {
+.readex-cm-block-copy--copied {
     opacity: 1;
     border-color: var(--vscode-focusBorder);
     color: var(--vscode-editor-foreground);
@@ -752,16 +752,16 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
 
 /* Tables put the copy button in the right gutter beside the header row instead of reserving
    another band above the table. */
-.paper-reader-cm-table .paper-reader-cm-block-copy {
+.readex-cm-table .readex-cm-block-copy {
     top: 33px;
     right: 2px;
 }
 
-.paper-reader-cm-image {
+.readex-cm-image {
     width: fit-content;
 }
 
-.paper-reader-cm-inline-math {
+.readex-cm-inline-math {
     display: inline;
     margin: 0 1px;
     padding: 0;
@@ -772,17 +772,17 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     cursor: text;
 }
 
-.paper-reader-cm-inline-math:hover {
+.readex-cm-inline-math:hover {
     border-radius: 2px;
     outline: 1px solid var(--vscode-focusBorder);
     outline-offset: 2px;
 }
 
-.paper-reader-cm-inline-math .katex {
-    font-size: var(--paper-reader-inline-math-font-size, 15px);
+.readex-cm-inline-math .katex {
+    font-size: var(--readex-inline-math-font-size, 15px);
 }
 
-.paper-reader-cm-inline-code-source {
+.readex-cm-inline-code-source {
     display: inline;
     padding: 0 4px;
     border: 1px solid var(--vscode-textCodeBlock-background, rgba(127, 127, 127, 0.2));
@@ -792,7 +792,7 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     font-family: var(--vscode-editor-font-family, monospace);
 }
 
-.paper-reader-cm-mark-hidden {
+.readex-cm-mark-hidden {
     display: inline-block;
     width: 0;
     max-width: 0;
@@ -808,26 +808,26 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
 }
 
 /* Like the preview: a link is coloured, and only gains an underline while hovered. */
-.paper-reader-cm-link {
+.readex-cm-link {
     color: var(--vscode-textLink-foreground, #3794ff);
     text-decoration: none;
 }
 
-.paper-reader-cm-link:hover {
+.readex-cm-link:hover {
     text-decoration: underline;
 }
 
-.paper-reader-cm-mark-hidden * {
+.readex-cm-mark-hidden * {
     display: none !important;
     color: transparent !important;
 }
 
-.paper-reader-cm-script-source {
+.readex-cm-script-source {
     vertical-align: super;
     font-size: 0.75em;
 }
 
-.paper-reader-cm-code-block {
+.readex-cm-code-block {
     box-sizing: border-box;
     width: min(100%, 1100px);
     margin: 0 auto;
@@ -838,7 +838,7 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     color: var(--vscode-textPreformat-foreground, var(--vscode-editor-foreground));
     background: var(--vscode-textCodeBlock-background, rgba(127, 127, 127, 0.12));
     font-family: var(--vscode-editor-font-family, monospace);
-    font-size: var(--paper-reader-body-font-size, 14px);
+    font-size: var(--readex-body-font-size, 14px);
     line-height: 1.5;
     text-align: left;
     cursor: text;
@@ -849,7 +849,7 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
    strip the controls live in still belongs to the table: a press there cannot move focus out
    and collapse the table into source. It is kept to one control plus a hair of clearance,
    because every extra pixel is a blank strip that looks like part of the table but is not. */
-.paper-reader-cm-table {
+.readex-cm-table {
     position: relative;
     box-sizing: border-box;
     /* Fill the editor's content width: a table is the one block where a reader expects the width
@@ -857,12 +857,12 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     width: 100%;
     margin: 4px auto 2px;
     /* The top band holds the column controls; the bottom band holds the append-row control. */
-    padding: 31px 22px 30px calc(22px + var(--paper-reader-table-gutter, 0px));
+    padding: 31px 22px 30px calc(22px + var(--readex-table-gutter, 0px));
     overflow: visible;
     cursor: text;
 }
 
-.paper-reader-cm-table table {
+.readex-cm-table table {
     width: 100%;
     min-width: 0;
     /* Fixed layout gives every column an equal share of the table and makes long text wrap inside
@@ -875,11 +875,11 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     border-collapse: collapse;
     color: var(--vscode-editor-foreground);
     background: var(--vscode-editor-background);
-    font-size: var(--paper-reader-body-font-size, 14px);
+    font-size: var(--readex-body-font-size, 14px);
 }
 
-.paper-reader-cm-table th,
-.paper-reader-cm-table td {
+.readex-cm-table th,
+.readex-cm-table td {
     min-width: 90px;
     padding: 0;
     border-right: 1px solid var(--vscode-panel-border, rgba(127, 127, 127, 0.25));
@@ -892,7 +892,7 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
    The th/td must not set `vertical-align: top`: that shrink-wraps the host, leaving dead space
    beside a row's taller neighbour. The remaining dead space is closed by the layout pass, which
    stretches each host to its row's height. */
-.paper-reader-cm-cell {
+.readex-cm-cell {
     box-sizing: border-box;
     width: 100%;
     min-height: 1.6em;
@@ -904,22 +904,22 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     caret-color: var(--vscode-editorCursor-foreground, auto);
 }
 
-.paper-reader-cm-cell:focus {
+.readex-cm-cell:focus {
     /* Editing focus is a neutral light grey; the theme's inactive-selection colour is blue-ish. */
     background: rgba(127, 127, 127, 0.14);
 }
 
 /* Rendered inline marks inside a cell. A cell shows these at rest and its Markdown source while it
    is being edited, so the reader sees formatting while the caret still moves over plain text. */
-.paper-reader-cm-cell strong {
+.readex-cm-cell strong {
     font-weight: 700;
 }
 
-.paper-reader-cm-cell em {
+.readex-cm-cell em {
     font-style: italic;
 }
 
-.paper-reader-cm-cell code {
+.readex-cm-cell code {
     padding: 0 4px;
     border: 1px solid var(--vscode-textCodeBlock-background, rgba(127, 127, 127, 0.2));
     border-radius: 3px;
@@ -928,32 +928,32 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     font-family: var(--vscode-editor-font-family, monospace);
 }
 
-.paper-reader-cm-cell-math {
+.readex-cm-cell-math {
     display: inline-block;
     vertical-align: baseline;
     line-height: 1.2;
 }
 
-.paper-reader-cm-cell-math .katex {
-    font-size: var(--paper-reader-inline-math-font-size, 15px);
+.readex-cm-cell-math .katex {
+    font-size: var(--readex-inline-math-font-size, 15px);
 }
 
 /* A rendered cell is not editable, but it should still read as text, not as a control. */
-.paper-reader-cm-cell[contenteditable="false"] {
+.readex-cm-cell[contenteditable="false"] {
     cursor: text;
 }
 
 /* The header is marked by bold text alone (like the preview's <th>), not by a tinted row. */
-.paper-reader-cm-table th .paper-reader-cm-cell {
+.readex-cm-table th .readex-cm-cell {
     font-weight: 700;
 }
 
-.paper-reader-cm-table tr:last-child td {
+.readex-cm-table tr:last-child td {
     border-bottom: 0;
 }
 
-.paper-reader-cm-table th:last-child,
-.paper-reader-cm-table td:last-child {
+.readex-cm-table th:last-child,
+.readex-cm-table td:last-child {
     border-right: 0;
 }
 
@@ -961,14 +961,14 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
    and the left margin for rows. They are in the DOM but invisible and inert until the
    pointer reaches the boundary they belong to. The layer is a later sibling of the <table>
    so it paints above the table content. */
-.paper-reader-cm-table-controls {
+.readex-cm-table-controls {
     position: absolute;
     inset: 0;
     pointer-events: none;
     z-index: 2;
 }
 
-.paper-reader-cm-table-control {
+.readex-cm-table-control {
     position: absolute;
     display: flex;
     align-items: center;
@@ -988,19 +988,19 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     transition: opacity 0.08s ease-in;
 }
 
-.paper-reader-cm-table-control--visible {
+.readex-cm-table-control--visible {
     opacity: 1;
     pointer-events: auto;
 }
 
-.paper-reader-cm-table-control:hover {
+.readex-cm-table-control:hover {
     border-color: var(--vscode-focusBorder);
     color: var(--vscode-editor-foreground);
 }
 
 /* Column resize handles sit on the table's own column borders, spanning its height. The layer is
    pointer-events: none, so the handle opts back in on its own. */
-.paper-reader-cm-col-resize {
+.readex-cm-col-resize {
     position: absolute;
     width: 9px;
     pointer-events: auto;
@@ -1008,7 +1008,7 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     z-index: 1;
 }
 
-.paper-reader-cm-col-resize::after {
+.readex-cm-col-resize::after {
     content: '';
     position: absolute;
     left: 4px;
@@ -1019,103 +1019,103 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     transition: background 0.08s ease-in;
 }
 
-.paper-reader-cm-col-resize:hover::after,
-.paper-reader-cm-col-resize--active::after {
+.readex-cm-col-resize:hover::after,
+.readex-cm-col-resize--active::after {
     background: var(--vscode-focusBorder, #3794ff);
 }
 
-.paper-reader-cm-heading-1,
-.paper-reader-cm-heading-2,
-.paper-reader-cm-heading-3,
-.paper-reader-cm-heading-4,
-.paper-reader-cm-heading-5,
-.paper-reader-cm-heading-6 {
-    font-family: var(--paper-reader-md-font-family, -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", system-ui, "Ubuntu", "Droid Sans", sans-serif);
+.readex-cm-heading-1,
+.readex-cm-heading-2,
+.readex-cm-heading-3,
+.readex-cm-heading-4,
+.readex-cm-heading-5,
+.readex-cm-heading-6 {
+    font-family: var(--readex-md-font-family, -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", system-ui, "Ubuntu", "Droid Sans", sans-serif);
     font-weight: 600;
     line-height: 1.35;
 }
 
 /* VS Code 的 markdown 预览只在 h1/h2 下画一条细线（markdown.css）：
    padding-bottom 0.3em、1px solid、浅色/深色主题用 18% 前景色。 */
-.paper-reader-cm-heading-1,
-.paper-reader-cm-heading-2 {
+.readex-cm-heading-1,
+.readex-cm-heading-2 {
     padding-bottom: 0.3em;
     border-bottom: 1px solid rgba(128, 128, 128, 0.35);
 }
 
-.vscode-light .paper-reader-cm-heading-1,
-.vscode-light .paper-reader-cm-heading-2 {
+.vscode-light .readex-cm-heading-1,
+.vscode-light .readex-cm-heading-2 {
     border-bottom-color: rgba(0, 0, 0, 0.18);
 }
 
-.vscode-dark .paper-reader-cm-heading-1,
-.vscode-dark .paper-reader-cm-heading-2 {
+.vscode-dark .readex-cm-heading-1,
+.vscode-dark .readex-cm-heading-2 {
     border-bottom-color: rgba(255, 255, 255, 0.18);
 }
 
-.paper-reader-cm-heading-1 {
+.readex-cm-heading-1 {
     font-size: 2em;
 }
 
-.paper-reader-cm-heading-2 {
+.readex-cm-heading-2 {
     font-size: 1.5em;
 }
 
-.paper-reader-cm-heading-3 {
+.readex-cm-heading-3 {
     font-size: 1.25em;
 }
 
-.paper-reader-cm-heading-4 {
+.readex-cm-heading-4 {
     font-size: 1em;
 }
 
-.paper-reader-cm-heading-5 {
+.readex-cm-heading-5 {
     font-size: 0.875em;
 }
 
-.paper-reader-cm-heading-6 {
+.readex-cm-heading-6 {
     font-size: 0.85em;
 }
 
-.paper-reader-cm-heading-marker {
+.readex-cm-heading-marker {
     visibility: hidden;
     user-select: none;
 }
 
-.paper-reader-cm-math:hover,
-.paper-reader-cm-image:hover {
+.readex-cm-math:hover,
+.readex-cm-image:hover {
     border-color: var(--vscode-focusBorder);
     background: var(--vscode-textCodeBlock-background, rgba(127, 127, 127, 0.08));
 }
 
-.paper-reader-cm-math .katex-display {
+.readex-cm-math .katex-display {
     margin: 0;
     overflow: auto hidden;
 }
 
-.paper-reader-cm-math .katex-display > .katex {
-    font-size: var(--paper-reader-display-math-font-size, 18px);
+.readex-cm-math .katex-display > .katex {
+    font-size: var(--readex-display-math-font-size, 18px);
 }
 
-.paper-reader-cm-math--tagged .katex-display > .katex > .katex-html {
+.readex-cm-math--tagged .katex-display > .katex > .katex-html {
     min-width: max-content;
     padding-inline: 3.5em;
     box-sizing: border-box;
 }
 
-.paper-reader-cm-image img {
+.readex-cm-image img {
     display: block;
     max-width: min(100%, 960px);
     max-height: 70vh;
     object-fit: contain;
 }
 
-.paper-reader-cm-note-highlight {
+.readex-cm-note-highlight {
     background: rgba(245, 215, 110, 0.28);
     border-bottom: 1px solid rgba(245, 215, 110, 0.58);
 }
 
-.paper-reader-cm-note-anchor {
+.readex-cm-note-anchor {
     position: relative;
     z-index: 2;
     display: inline-flex;
@@ -1136,17 +1136,17 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     transform: translateY(-0.55em);
 }
 
-.paper-reader-cm-note-anchor:hover {
+.readex-cm-note-anchor:hover {
     color: var(--vscode-editorWarning-foreground, #cca700);
     background: var(--vscode-toolbar-hoverBackground, var(--vscode-list-hoverBackground));
 }
 
-.paper-reader-cm-note-anchor .codicon {
+.readex-cm-note-anchor .codicon {
     font-size: 12px;
     line-height: 1;
 }
 
-.paper-reader-cm-note-count {
+.readex-cm-note-count {
     position: absolute;
     top: -6px;
     right: -7px;
@@ -1161,7 +1161,7 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
 }
 
 /* 工具栏收起状态：整条收起，只留最右侧的切换按钮 */
-#paper-reader-toolbar-toggle {
+#readex-toolbar-toggle {
   margin-left: 2px;
   flex: 0 0 24px;
   width: 24px;
@@ -1169,11 +1169,11 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
 
 /* 收起后这一行高度归零，工具栏脱离文档流浮到右上角，
    正文才能真正吃到那 36px。 */
-#paper-reader-shell.toolbar-collapsed {
+#readex-shell.toolbar-collapsed {
   grid-template-rows: 0 minmax(0, 1fr);
 }
 
-#paper-reader-shell.toolbar-collapsed #paper-reader-toolbar {
+#readex-shell.toolbar-collapsed #readex-toolbar {
   position: relative;
   height: 0;
   min-height: 0;
@@ -1183,14 +1183,14 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
   background: transparent;
 }
 
-#paper-reader-shell.toolbar-collapsed
-  #paper-reader-toolbar
-  > :not(#paper-reader-toolbar-toggle) {
+#readex-shell.toolbar-collapsed
+  #readex-toolbar
+  > :not(#readex-toolbar-toggle) {
   display: none;
 }
 
 /* 收起后在正文右上角悬浮的切换按钮 */
-#paper-reader-shell.toolbar-collapsed #paper-reader-toolbar-toggle {
+#readex-shell.toolbar-collapsed #readex-toolbar-toggle {
   position: absolute;
   top: 2px;
   /* 让开右侧滚动条，避免压在滚动条上 */
@@ -1204,6 +1204,6 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
   opacity: 0.7;
 }
 
-#paper-reader-shell.toolbar-collapsed #paper-reader-toolbar-toggle:hover {
+#readex-shell.toolbar-collapsed #readex-toolbar-toggle:hover {
   opacity: 1;
 }

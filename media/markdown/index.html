@@ -12,20 +12,20 @@
 </head>
 
 <body>
-    <div id="paper-reader-shell">
-        <div id="paper-reader-toolbar" role="toolbar" aria-label="Markdown formatting">
+    <div id="readex-shell">
+        <div id="readex-toolbar" role="toolbar" aria-label="Markdown formatting">
             <button type="button" data-command="outline" title="大纲" aria-label="大纲" aria-pressed="false"><span class="codicon codicon-list-tree"></span></button>
             <button type="button" data-command="search" title="搜索与替换" aria-label="搜索与替换"><span class="codicon codicon-search"></span></button>
-            <span class="paper-reader-toolbar-separator"></span>
+            <span class="readex-toolbar-separator"></span>
             <button type="button" data-command="undo" title="撤销" aria-label="撤销"><span class="codicon codicon-discard"></span></button>
             <button type="button" data-command="redo" title="重做" aria-label="重做"><span class="codicon codicon-redo"></span></button>
-            <span class="paper-reader-toolbar-separator"></span>
+            <span class="readex-toolbar-separator"></span>
             <button type="button" data-command="heading" title="标题（Ctrl+Shift+1 大 / Ctrl+Shift+2 中 / Ctrl+Shift+3 小）" aria-label="标题"><span class="codicon codicon-symbol-keyword"></span></button>
             <button type="button" data-command="underline" title="下划线" aria-label="下划线"><span class="codicon codicon-edit"></span></button>
             <button type="button" data-command="bold" title="加粗" aria-label="加粗"><span class="codicon codicon-bold"></span></button>
             <button type="button" data-command="italic" title="斜体" aria-label="斜体"><span class="codicon codicon-italic"></span></button>
             <button type="button" data-command="link" title="链接" aria-label="链接"><span class="codicon codicon-link"></span></button>
-            <span class="paper-reader-toolbar-separator"></span>
+            <span class="readex-toolbar-separator"></span>
             <button type="button" data-command="unordered-list" title="无序列表" aria-label="无序列表"><span class="codicon codicon-list-unordered"></span></button>
             <button type="button" data-command="ordered-list" title="有序列表" aria-label="有序列表"><span class="codicon codicon-list-ordered"></span></button>
             <button type="button" data-command="checklist" title="任务列表" aria-label="任务列表"><span class="codicon codicon-checklist"></span></button>
@@ -37,40 +37,40 @@
             <button type="button" data-command="math" title="独立公式（Ctrl+Shift+0）" aria-label="独立公式"><span class="codicon codicon-symbol-function"></span></button>
             <button type="button" data-command="image" title="图片" aria-label="图片"><span class="codicon codicon-file-media"></span></button>
             <button type="button" data-command="font-sizes" title="字号" aria-label="字号" aria-expanded="false"><span class="codicon codicon-text-size"></span></button>
-            <span class="paper-reader-toolbar-spacer"></span>
+            <span class="readex-toolbar-spacer"></span>
             <button type="button" data-command="save" title="保存" aria-label="保存"><span class="codicon codicon-save"></span></button>
-<button type="button" id="paper-reader-toolbar-toggle" title="收起工具栏" aria-label="收起工具栏" aria-expanded="true"><span class="codicon codicon-chevron-up"></span></button>
+<button type="button" id="readex-toolbar-toggle" title="收起工具栏" aria-label="收起工具栏" aria-expanded="true"><span class="codicon codicon-chevron-up"></span></button>
         </div>
-        <div id="paper-reader-font-panel" role="dialog" aria-label="Markdown font sizes" hidden>
-            <div class="paper-reader-font-panel-header">
+        <div id="readex-font-panel" role="dialog" aria-label="Markdown font sizes" hidden>
+            <div class="readex-font-panel-header">
                 <strong>Font sizes</strong>
                 <button type="button" data-font-action="close" title="Close" aria-label="Close font size settings"><span class="codicon codicon-close"></span></button>
             </div>
             <label>Body <span><input type="number" data-font-size="body" min="10" max="32" step="1" inputmode="numeric" /> px</span></label>
             <label>Inline math <span><input type="number" data-font-size="inlineMath" min="10" max="32" step="1" inputmode="numeric" /> px</span></label>
             <label>Display math <span><input type="number" data-font-size="displayMath" min="10" max="32" step="1" inputmode="numeric" /> px</span></label>
-            <button type="button" class="paper-reader-font-reset" data-font-action="reset">Reset defaults</button>
+            <button type="button" class="readex-font-reset" data-font-action="reset">Reset defaults</button>
         </div>
-        <div id="paper-reader-table-panel" role="dialog" aria-label="Insert Markdown table" hidden>
-            <div class="paper-reader-table-panel-header">
+        <div id="readex-table-panel" role="dialog" aria-label="Insert Markdown table" hidden>
+            <div class="readex-table-panel-header">
                 <strong>Insert table</strong>
                 <button type="button" data-table-action="close" title="Close" aria-label="Close table settings"><span class="codicon codicon-close"></span></button>
             </div>
             <label>Rows <input type="number" data-table-size="rows" min="1" max="50" step="1" value="3" inputmode="numeric" /></label>
             <label>Columns <input type="number" data-table-size="columns" min="1" max="20" step="1" value="3" inputmode="numeric" /></label>
-            <div class="paper-reader-table-panel-actions">
+            <div class="readex-table-panel-actions">
                 <button type="button" data-table-action="insert">Insert</button>
                 <button type="button" data-table-action="close">Cancel</button>
             </div>
         </div>
-        <div id="paper-reader-workspace">
-            <aside id="paper-reader-outline" aria-label="Document outline" hidden></aside>
-            <div id="paper-reader-editor" aria-label="Readex Markdown editor"></div>
+        <div id="readex-workspace">
+            <aside id="readex-outline" aria-label="Document outline" hidden></aside>
+            <div id="readex-editor" aria-label="Readex Markdown editor"></div>
         </div>
     </div>
 
     <!-- Context Menu -->
-    <div class="vditor-context-menu paper-reader-context-menu" id="paper-reader-context-menu" role="menu" hidden>
+    <div class="vditor-context-menu readex-context-menu" id="readex-context-menu" role="menu" hidden>
         <div class="vditor-context-menu__group" role="group">
             <button class="vditor-context-menu__item" type="button" data-action="sendSelectionToCodex" role="menuitem">
                 <span class="vditor-context-menu__icon" aria-hidden="true">

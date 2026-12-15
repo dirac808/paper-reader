@@ -1,6 +1,6 @@
 const ignoredTextSelector = [
-  ".paper-reader-md-note-anchor",
-  ".paper-reader-md-note-layer",
+  ".readex-md-note-anchor",
+  ".readex-md-note-layer",
   ".vditor-ir__marker",
   ".vditor-ir__preview",
   ".vditor-toolbar",

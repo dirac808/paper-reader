@@ -37,14 +37,14 @@ type WebviewView = {
 const SETTINGS: SettingDefinition[] = [
   {
     id: 'aiApiKey',
-    configurationKey: 'paper-reader.ai.apiKey',
+    configurationKey: 'readex.ai.apiKey',
     label: 'AI API Key（明文显示）',
     type: 'text',
     defaultValue: '',
   },
   {
     id: 'aiBaseUrl',
-    configurationKey: 'paper-reader.ai.baseUrl',
+    configurationKey: 'readex.ai.baseUrl',
     label: 'AI Base URL',
     type: 'text',
     defaultValue: 'https://api.deepseek.com',
@@ -53,7 +53,7 @@ const SETTINGS: SettingDefinition[] = [
   },
   {
     id: 'aiModel',
-    configurationKey: 'paper-reader.ai.model',
+    configurationKey: 'readex.ai.model',
     label: 'AI Model',
     type: 'text',
     defaultValue: 'deepseek-flash',
@@ -61,56 +61,56 @@ const SETTINGS: SettingDefinition[] = [
   },
   {
     id: 'aiPrompt',
-    configurationKey: 'paper-reader.ai.translationPrompt',
+    configurationKey: 'readex.ai.translationPrompt',
     label: 'Full Translation Prompt',
     type: 'textarea',
     defaultValue: DEFAULT_TRANSLATION_PROMPT,
   },
   {
     id: 'aiTranslationConcurrency',
-    configurationKey: 'paper-reader.ai.translationConcurrency',
+    configurationKey: 'readex.ai.translationConcurrency',
     label: 'Full Translation Concurrency',
     type: 'number',
     defaultValue: DEFAULT_AI_TRANSLATION_CONCURRENCY,
   },
   {
     id: 'selectionApiKey',
-    configurationKey: 'paper-reader.selectionTranslation.apiKey',
+    configurationKey: 'readex.selectionTranslation.apiKey',
     label: 'Selection API Key（明文显示）',
     type: 'text',
     defaultValue: '',
   },
   {
     id: 'selectionBaseUrl',
-    configurationKey: 'paper-reader.selectionTranslation.baseUrl',
+    configurationKey: 'readex.selectionTranslation.baseUrl',
     label: 'Selection Base URL',
     type: 'text',
     defaultValue: '',
   },
   {
     id: 'selectionModel',
-    configurationKey: 'paper-reader.selectionTranslation.model',
+    configurationKey: 'readex.selectionTranslation.model',
     label: 'Selection Model',
     type: 'text',
     defaultValue: '',
   },
   {
     id: 'selectionPrompt',
-    configurationKey: 'paper-reader.selectionTranslation.prompt',
+    configurationKey: 'readex.selectionTranslation.prompt',
     label: 'Selection Prompt',
     type: 'textarea',
     defaultValue: DEFAULT_SELECTION_TRANSLATION_PROMPT,
   },
   {
     id: 'outputDirectory',
-    configurationKey: 'paper-reader.output.directory',
+    configurationKey: 'readex.output.directory',
     label: 'Output Directory',
     type: 'text',
-    defaultValue: 'paper-reader-output',
+    defaultValue: 'readex-output',
   },
   {
     id: 'batchTranslate',
-    configurationKey: 'paper-reader.batch.translate',
+    configurationKey: 'readex.batch.translate',
     label: '批量解析后自动翻译',
     type: 'checkbox',
     defaultValue: true,
@@ -118,14 +118,14 @@ const SETTINGS: SettingDefinition[] = [
   },
   {
     id: 'mineruExecutable',
-    configurationKey: 'paper-reader.mineru.executable',
+    configurationKey: 'readex.mineru.executable',
     label: 'MinerU Executable',
     type: 'text',
     defaultValue: 'mineru',
   },
   {
     id: 'mineruBackend',
-    configurationKey: 'paper-reader.mineru.backend',
+    configurationKey: 'readex.mineru.backend',
     label: 'MinerU Backend',
     type: 'select',
     defaultValue: 'hybrid-engine',
@@ -139,7 +139,7 @@ const SETTINGS: SettingDefinition[] = [
   },
   {
     id: 'mineruEffort',
-    configurationKey: 'paper-reader.mineru.effort',
+    configurationKey: 'readex.mineru.effort',
     label: 'MinerU Hybrid Effort',
     type: 'select',
     defaultValue: 'high',
@@ -147,7 +147,7 @@ const SETTINGS: SettingDefinition[] = [
   },
   {
     id: 'mineruModelSource',
-    configurationKey: 'paper-reader.mineru.modelSource',
+    configurationKey: 'readex.mineru.modelSource',
     label: 'MinerU Model Source',
     type: 'select',
     defaultValue: 'auto',
@@ -155,14 +155,14 @@ const SETTINGS: SettingDefinition[] = [
   },
   {
     id: 'mineruProxyUrl',
-    configurationKey: 'paper-reader.mineru.proxyUrl',
+    configurationKey: 'readex.mineru.proxyUrl',
     label: 'MinerU Download Proxy URL',
     type: 'text',
     defaultValue: 'http://127.0.0.1:7897',
   },
   {
     id: 'mineruMethod',
-    configurationKey: 'paper-reader.mineru.method',
+    configurationKey: 'readex.mineru.method',
     label: 'MinerU Method',
     type: 'select',
     defaultValue: 'auto',
@@ -170,7 +170,7 @@ const SETTINGS: SettingDefinition[] = [
   },
   {
     id: 'mineruApiUrl',
-    configurationKey: 'paper-reader.mineru.apiUrl',
+    configurationKey: 'readex.mineru.apiUrl',
     label: 'MinerU API URL (4.x)',
     type: 'text',
     defaultValue: 'http://100.104.70.99:8003/',
@@ -179,7 +179,7 @@ const SETTINGS: SettingDefinition[] = [
   },
   {
     id: 'mineruTier',
-    configurationKey: 'paper-reader.mineru.tier',
+    configurationKey: 'readex.mineru.tier',
     label: 'MinerU Tier',
     type: 'select',
     defaultValue: 'standard',
@@ -189,7 +189,7 @@ const SETTINGS: SettingDefinition[] = [
   },
   {
     id: 'mineruLang',
-    configurationKey: 'paper-reader.mineru.lang',
+    configurationKey: 'readex.mineru.lang',
     label: 'MinerU OCR Language（仅本地）',
     type: 'select',
     defaultValue: '',
@@ -211,28 +211,28 @@ const SETTINGS: SettingDefinition[] = [
   },
   {
     id: 'mineruFormula',
-    configurationKey: 'paper-reader.mineru.formula',
+    configurationKey: 'readex.mineru.formula',
     label: 'MinerU Formula Parsing',
     type: 'checkbox',
     defaultValue: true,
   },
   {
     id: 'mineruTable',
-    configurationKey: 'paper-reader.mineru.table',
+    configurationKey: 'readex.mineru.table',
     label: 'MinerU Table Parsing',
     type: 'checkbox',
     defaultValue: true,
   },
   {
     id: 'mineruImageAnalysis',
-    configurationKey: 'paper-reader.mineru.imageAnalysis',
+    configurationKey: 'readex.mineru.imageAnalysis',
     label: 'MinerU Image/Chart Analysis',
     type: 'checkbox',
     defaultValue: true,
   },
   {
     id: 'mineruDevice',
-    configurationKey: 'paper-reader.mineru.device',
+    configurationKey: 'readex.mineru.device',
     label: 'MinerU Device',
     type: 'select',
     defaultValue: 'auto',
@@ -240,28 +240,28 @@ const SETTINGS: SettingDefinition[] = [
   },
   {
     id: 'mineruCudaDevice',
-    configurationKey: 'paper-reader.mineru.cudaDevice',
+    configurationKey: 'readex.mineru.cudaDevice',
     label: 'MinerU CUDA Device',
     type: 'text',
     defaultValue: '0',
   },
   {
     id: 'mineruRenderThreads',
-    configurationKey: 'paper-reader.mineru.renderThreads',
+    configurationKey: 'readex.mineru.renderThreads',
     label: 'MinerU Render Threads',
     type: 'number',
     defaultValue: 1,
   },
   {
     id: 'mineruProcessingWindowSize',
-    configurationKey: 'paper-reader.mineru.processingWindowSize',
+    configurationKey: 'readex.mineru.processingWindowSize',
     label: 'MinerU Processing Window Size',
     type: 'number',
     defaultValue: 2,
   },
   {
     id: 'mineruFallbackToPdfJs',
-    configurationKey: 'paper-reader.mineru.fallbackToPdfJs',
+    configurationKey: 'readex.mineru.fallbackToPdfJs',
     label: 'Fallback to PDF.js',
     type: 'checkbox',
     defaultValue: false,
@@ -768,13 +768,13 @@ async function handleConfigurationMessage(
   } else if (message.command === 'selfCheck') {
     await runSelfCheck();
   } else if (message.command === 'batchParse') {
-    await vscode.commands.executeCommand('dipe-paper-reader.batchParsePdfs');
+    await vscode.commands.executeCommand('dipe-readex.batchParsePdfs');
   } else if (message.command === 'testMineru') {
     const fromForm = String(
       (message.values && message.values.mineruApiUrl) || ''
     ).trim();
     const stored = String(
-      getStoredSettingValue<string>('paper-reader.mineru.apiUrl') || ''
+      getStoredSettingValue<string>('readex.mineru.apiUrl') || ''
     ).trim();
     const apiUrl = fromForm || stored;
     if (!apiUrl) {
@@ -802,7 +802,7 @@ async function handleConfigurationMessage(
   } else if (message.command === 'openSettings') {
     await vscode.commands.executeCommand(
       'workbench.action.openSettings',
-      'paper-reader'
+      'readex'
     );
   } else if (message.command === 'loadSettings') {
     await webview.postMessage({
@@ -838,7 +838,7 @@ export class ConfigurationPanel {
     }
 
     const panel = vscode.window.createWebviewPanel(
-      'paperReaderConfiguration',
+      'readexConfiguration',
       'Readex Configuration',
       vscode.ViewColumn.Active,
       {
@@ -863,7 +863,7 @@ class ConfigurationTreeItem extends vscode.TreeItem {
   public constructor() {
     super('Configuration', vscode.TreeItemCollapsibleState.None);
     this.command = {
-      command: 'dipe-paper-reader.openConfiguration',
+      command: 'dipe-readex.openConfiguration',
       title: 'Open Readex Configuration',
     };
   }

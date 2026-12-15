@@ -2,6 +2,7 @@ out
 node_modules
 *.vsix
 paper-reader-*.png
+readex-*.png
 .vscode-test/
 .vsce-token
 .vsce-token.txt

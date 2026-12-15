@@ -93,7 +93,7 @@ const startServer = () =>
           )
           .replace(
             "</head>",
-            `<script>window.__paperReaderMessages=[];window.acquireVsCodeApi=()=>({postMessage:(message)=>window.__paperReaderMessages.push(message)});</script></head>`
+            `<script>window.__readexMessages=[];window.acquireVsCodeApi=()=>({postMessage:(message)=>window.__readexMessages.push(message)});</script></head>`
           );
         response.writeHead(200, { "Content-Type": "text/html" });
         response.end(html);
@@ -209,7 +209,7 @@ const clickElement = async (client, selector) => {
     const rect = target.getBoundingClientRect();
     return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
   })()`);
-  assert.ok(point, `Missing click target: ${selector}: ${JSON.stringify(await evaluate(client, '({perf:window.paperReaderMarkdownPerformance, lines:[...document.querySelectorAll(".cm-line")].map(line=>line.textContent)})'))}`);
+  assert.ok(point, `Missing click target: ${selector}: ${JSON.stringify(await evaluate(client, '({perf:window.readexMarkdownPerformance, lines:[...document.querySelectorAll(".cm-line")].map(line=>line.textContent)})'))}`);
   await client.send('Input.dispatchMouseEvent', {
     type: 'mousePressed', x: point.x, y: point.y,
     button: 'left', buttons: 1, clickCount: 1,
@@ -316,7 +316,7 @@ async function runStrictSweep(client, source) {
 
   const widgetPoint = async (target, selector, fraction) => {
     for (let attempt = 0; attempt < 12; attempt += 1) {
-      await evaluate(client, `window.paperReaderMarkdownPerformance.scrollToPosition(${target.from})`);
+      await evaluate(client, `window.readexMarkdownPerformance.scrollToPosition(${target.from})`);
       await delay(120);
       const point = await evaluate(client, `(() => {
         const node = [...document.querySelectorAll(${JSON.stringify(selector)})]
@@ -349,7 +349,7 @@ async function runStrictSweep(client, source) {
   };
 
   const clickWidget = async (target, selector, fraction, kind) => {
-    await evaluate(client, 'window.paperReaderMarkdownPerformance.resetEditingBlock()');
+    await evaluate(client, 'window.readexMarkdownPerformance.resetEditingBlock()');
     await delay(500);
     const point = await widgetPoint(target, selector, fraction);
     if (!point) {
@@ -359,14 +359,14 @@ async function runStrictSweep(client, source) {
           .filter((item) => Math.abs(Number(item.dataset.from) - ${target.from}) < 1200)
           .map((item) => ({ from: item.dataset.from, to: item.dataset.to,
             top: item.getBoundingClientRect().top, bottom: item.getBoundingClientRect().bottom })),
-        sourceBlocks: window.paperReaderMarkdownPerformance?.documentBlocks
+        sourceBlocks: window.readexMarkdownPerformance?.documentBlocks
           ?.filter((item) => Math.abs(item.from - ${target.from}) < 1200),
       }))()`);
       failures[kind].push({ target, reason: 'widget-not-clickable', debug });
       return;
     }
     await dispatchClick(point);
-    const caret = await evaluate(client, 'window.paperReaderMarkdownPerformance.selectionFrom');
+    const caret = await evaluate(client, 'window.readexMarkdownPerformance.selectionFrom');
     if (caret < target.from || caret > target.to) {
       failures[kind].push({ target, fraction, caret, point });
     }
@@ -377,18 +377,18 @@ async function runStrictSweep(client, source) {
   // coordinate system. Once the widget is opened, however, the source is a
   // normal CodeMirror DOM and its caret position can be tested exactly.
   const clickSourceCharacter = async (target, offset, kind) => {
-    await evaluate(client, `window.paperReaderMarkdownPerformance.scrollToPosition(${offset})`);
+    await evaluate(client, `window.readexMarkdownPerformance.scrollToPosition(${offset})`);
     await delay(80);
     const point = await evaluate(client,
-      `window.paperReaderMarkdownPerformance.pointForPosition(${offset})`);
+      `window.readexMarkdownPerformance.pointForPosition(${offset})`);
     if (!point || point.y < 0 || point.y > 2000 || point.resolved !== offset) {
       sourceFailures[kind].push({ target, offset, reason: 'source-character-not-mounted', point });
       return;
     }
     await dispatchClick(point);
     const result = await evaluate(client, `({
-      caret: window.paperReaderMarkdownPerformance.selectionFrom,
-      text: window.paperReaderMarkdownPerformance.selectionText,
+      caret: window.readexMarkdownPerformance.selectionFrom,
+      text: window.readexMarkdownPerformance.selectionText,
     })`);
     if (result.caret !== offset) {
       sourceFailures[kind].push({
@@ -406,7 +406,7 @@ async function runStrictSweep(client, source) {
     : evenlySpaced(displayTargets, 100);
   for (const target of selectedDisplay) {
     for (const fraction of [0.2, 0.5, 0.8]) {
-    const activation = await clickWidget(target, '.paper-reader-cm-math', fraction, 'display');
+    const activation = await clickWidget(target, '.readex-cm-math', fraction, 'display');
       if (activation?.caret >= target.from && activation.caret <= target.to) {
         await delay(180);
         const contentFrom = target.from + Math.min(2, target.to - target.from);
@@ -421,11 +421,11 @@ async function runStrictSweep(client, source) {
     const taggedTarget = displayTargets.find((target) =>
       taggedBody >= target.from && taggedBody < target.to);
     if (taggedTarget && (!onlyOffsets.length || onlyOffsets.includes(taggedTarget.from))) {
-      await evaluate(client, `window.paperReaderMarkdownPerformance.resetEditingBlock()`);
-      await evaluate(client, `window.paperReaderMarkdownPerformance.scrollToPosition(${taggedTarget.from})`);
+      await evaluate(client, `window.readexMarkdownPerformance.resetEditingBlock()`);
+      await evaluate(client, `window.readexMarkdownPerformance.scrollToPosition(${taggedTarget.from})`);
       await delay(120);
       const tailPoint = await evaluate(client, `(() => {
-        const node = [...document.querySelectorAll('.paper-reader-cm-math')]
+        const node = [...document.querySelectorAll('.readex-cm-math')]
           .find((item) => item.dataset.source?.includes('\\\\tag{4}'));
         const bases = [...(node?.querySelectorAll('.katex-html > .base') || [])];
         const base = bases[bases.length - 1];
@@ -441,16 +441,16 @@ async function runStrictSweep(client, source) {
           button: 'left', buttons: 1, clickCount: 1,
         });
         const afterPress = await evaluate(client,
-          'window.paperReaderMarkdownPerformance.selectionFrom');
+          'window.readexMarkdownPerformance.selectionFrom');
         await client.send('Input.dispatchMouseEvent', {
           type: 'mouseReleased', x: tailPoint.x, y: tailPoint.y,
           button: 'left', buttons: 0, clickCount: 1,
         });
         await delay(60);
         const tagCaret = await evaluate(client,
-          'window.paperReaderMarkdownPerformance.selectionFrom');
+          'window.readexMarkdownPerformance.selectionFrom');
         const activation = await evaluate(client,
-          'window.paperReaderMarkdownPerformance.lastWidgetActivation');
+          'window.readexMarkdownPerformance.lastWidgetActivation');
         const expectedTailFrom = taggedBody - 100;
         const expectedTailTo = taggedBody - 12;
         if (tagCaret < expectedTailFrom || tagCaret > taggedBody + 8 ||
@@ -479,7 +479,7 @@ async function runStrictSweep(client, source) {
         taggedBody + 4,
         taggedBody + 7,
       ]) {
-        await clickWidget(taggedTarget, '.paper-reader-cm-math', 0.65, 'display');
+        await clickWidget(taggedTarget, '.readex-cm-math', 0.65, 'display');
         await clickSourceCharacter(taggedTarget, offset, 'display');
       }
     }
@@ -494,7 +494,7 @@ async function runStrictSweep(client, source) {
       return evenlySpaced(targets, 100);
     })();
   for (const target of selectedInline) {
-    const activation = await clickWidget(target, '.paper-reader-cm-inline-math', 0.5, 'inline');
+    const activation = await clickWidget(target, '.readex-cm-inline-math', 0.5, 'inline');
     if (activation?.caret >= target.from && activation.caret <= target.to) {
       await delay(180);
       await clickSourceCharacter(target, Math.round((target.from + target.to) / 2), 'inline');
@@ -504,16 +504,16 @@ async function runStrictSweep(client, source) {
   const selectedProse = process.env.MARKDOWN_SKIP_PROSE === 'true'
     ? [] : evenlySpaced(proseTargets, 100);
   for (const target of selectedProse) {
-    await evaluate(client, `window.paperReaderMarkdownPerformance.scrollToPosition(${target.from})`);
+    await evaluate(client, `window.readexMarkdownPerformance.scrollToPosition(${target.from})`);
     await delay(80);
     const point = await evaluate(client,
-      `window.paperReaderMarkdownPerformance.pointForPosition(${target.from})`);
+      `window.readexMarkdownPerformance.pointForPosition(${target.from})`);
     if (!point) {
       failures.prose.push({ target, reason: 'position-not-visible' });
       continue;
     }
     await dispatchClick(point);
-    const caret = await evaluate(client, 'window.paperReaderMarkdownPerformance.selectionFrom');
+    const caret = await evaluate(client, 'window.readexMarkdownPerformance.selectionFrom');
     if (point.resolved !== target.from || caret !== target.from) {
       failures.prose.push({ target, caret, point });
     }
@@ -527,12 +527,12 @@ async function runStrictSweep(client, source) {
   }
   const images = [];
   for (const target of imageTargets) {
-    await evaluate(client, `window.paperReaderMarkdownPerformance.scrollToPosition(${target.from})`);
+    await evaluate(client, `window.readexMarkdownPerformance.scrollToPosition(${target.from})`);
     let image = null;
     for (let attempt = 0; attempt < 10; attempt += 1) {
       await delay(200);
       image = await evaluate(client, `(() => {
-      const node = [...document.querySelectorAll('.paper-reader-cm-image')]
+      const node = [...document.querySelectorAll('.readex-cm-image')]
         .find((item) => item.dataset.source === ${JSON.stringify(target.url)});
       const image = node?.querySelector('img');
       return image ? { src: image.src, complete: image.complete, naturalWidth: image.naturalWidth,
@@ -607,13 +607,13 @@ async function runHeadingSweep(client, source) {
   }
   const failures = [];
   for (const target of targets) {
-    await evaluate(client, `window.paperReaderMarkdownPerformance.scrollToPosition(${target.from})`);
+    await evaluate(client, `window.readexMarkdownPerformance.scrollToPosition(${target.from})`);
     await delay(100);
     const point = await evaluate(client, `(() => {
       const wanted = ${JSON.stringify(target.line)};
       const renderedWanted = wanted.replace(/<[^>]+>/g, '');
       const line = [...document.querySelectorAll('.cm-line')]
-        .find((item) => item.dataset.paperReaderLineFrom === String(${target.lineStart}) &&
+        .find((item) => item.dataset.readexLineFrom === String(${target.lineStart}) &&
           (item.textContent === wanted || item.textContent === renderedWanted));
       if (!line) return null;
       const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
@@ -646,7 +646,7 @@ async function runHeadingSweep(client, source) {
       type: 'mouseReleased', x: point.x, y: point.y, button: 'left', buttons: 0, clickCount: 1,
     });
     await delay(25);
-    const caret = await evaluate(client, 'window.paperReaderMarkdownPerformance.selectionFrom');
+    const caret = await evaluate(client, 'window.readexMarkdownPerformance.selectionFrom');
     const lineEnd = target.lineStart + target.line.length;
     if (caret < target.lineStart || caret > lineEnd + 1) {
       failures.push({ target, lineEnd, caret, point });
@@ -659,7 +659,7 @@ async function main() {
   const server = await startServer();
   const browserPort = await getFreePort();
   const browserProfile = await fs.promises.mkdtemp(
-    path.join(os.tmpdir(), "paper-reader-heading-selection-")
+    path.join(os.tmpdir(), "readex-heading-selection-")
   );
   const browser = childProcess.spawn(
     findChrome(),
@@ -690,12 +690,12 @@ async function main() {
         `window.postMessage({type:'update',content:${JSON.stringify(content)}},'*')`);
       await delay(180);
       const metrics = await evaluate(client, `(() => {
-        const editor = document.querySelector('#paper-reader-editor .cm-editor');
-        const contentNode = document.querySelector('#paper-reader-editor .cm-content');
-        const line = document.querySelector('#paper-reader-editor .cm-line');
-        const shell = document.querySelector('#paper-reader-shell');
-        const workspace = document.querySelector('#paper-reader-workspace');
-        const editorRoot = document.querySelector('#paper-reader-editor');
+        const editor = document.querySelector('#readex-editor .cm-editor');
+        const contentNode = document.querySelector('#readex-editor .cm-content');
+        const line = document.querySelector('#readex-editor .cm-line');
+        const shell = document.querySelector('#readex-shell');
+        const workspace = document.querySelector('#readex-workspace');
+        const editorRoot = document.querySelector('#readex-editor');
         const editorRect = editor?.getBoundingClientRect();
         const contentRect = contentNode?.getBoundingClientRect();
         const lineRect = line?.getBoundingClientRect();
@@ -800,7 +800,7 @@ async function main() {
       `window.postMessage({type:'update',content:${JSON.stringify(mathDelimiterFixture)}},'*')`);
     await delay(320);
     const mathDelimiterState = await evaluate(client, `(() => {
-      const p = window.paperReaderMarkdownPerformance;
+      const p = window.readexMarkdownPerformance;
       const blockTypes = {};
       for (const block of p.documentBlocks) {
         blockTypes[block.type] = (blockTypes[block.type] || 0) + 1;
@@ -815,17 +815,17 @@ async function main() {
     // CodeMirror only mounts the visible viewport, so scroll to the tail for the code fence
     // and trailing \\(...\\) assertion.
     await evaluate(client,
-      `window.paperReaderMarkdownPerformance.scrollToPosition(${mathDelimiterFixture.length})`);
+      `window.readexMarkdownPerformance.scrollToPosition(${mathDelimiterFixture.length})`);
     await delay(260);
     const mathDelimiterTail = await evaluate(client, `({
-      code: [...document.querySelectorAll('.paper-reader-cm-code-block')].map((node) => node.textContent),
-      inline: [...document.querySelectorAll('.paper-reader-cm-inline-math')].map((node) => node.textContent),
+      code: [...document.querySelectorAll('.readex-cm-code-block')].map((node) => node.textContent),
+      inline: [...document.querySelectorAll('.readex-cm-inline-math')].map((node) => node.textContent),
     })`);
     assert.ok(mathDelimiterTail.code.some((text) => text.includes('not math')),
       `Code fences must stay code: ${JSON.stringify(mathDelimiterTail)}`);
     assert.ok(mathDelimiterTail.inline.some((text) => text.includes('g+h')),
       `Trailing \\(...\\) math must render: ${JSON.stringify(mathDelimiterTail)}`);
-    await evaluate(client, `window.paperReaderMarkdownPerformance.scrollToPosition(0)`);
+    await evaluate(client, `window.readexMarkdownPerformance.scrollToPosition(0)`);
     await delay(120);
     await evaluate(client,
       `window.postMessage({type:'update',content:${JSON.stringify(documentContent)}},'*')`);
@@ -839,7 +839,7 @@ async function main() {
       `window.postMessage({type:'update',content:${JSON.stringify(terminalTable)}},'*')`);
     await delay(320);
     const terminalTablePoint = await evaluate(client, `(() => {
-      const rect = document.querySelector('.paper-reader-cm-table').getBoundingClientRect();
+      const rect = document.querySelector('.readex-cm-table').getBoundingClientRect();
       return { x: Math.round(rect.left + 40), y: Math.round(rect.bottom + 16) };
     })()`);
     await client.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...terminalTablePoint });
@@ -851,9 +851,9 @@ async function main() {
     });
     await delay(220);
     const terminalTableState = await evaluate(client, `({
-      doc: window.paperReaderMarkdownPerformance.documentText,
-      from: window.paperReaderMarkdownPerformance.selectionFrom,
-      to: window.paperReaderMarkdownPerformance.selectionTo,
+      doc: window.readexMarkdownPerformance.documentText,
+      from: window.readexMarkdownPerformance.selectionFrom,
+      to: window.readexMarkdownPerformance.selectionTo,
     })`);
     assert.strictEqual(terminalTableState.doc, terminalTable + '\n',
       `Clicking below a terminal table must create its trailing line: ${JSON.stringify(terminalTableState)}`);
@@ -863,7 +863,7 @@ async function main() {
     await client.send("Input.insertText", { text: "after table" });
     await delay(260);
     assert.strictEqual(
-      await evaluate(client, `window.paperReaderMarkdownPerformance.documentText`),
+      await evaluate(client, `window.readexMarkdownPerformance.documentText`),
       terminalTable + '\nafter table',
       'Typing after a terminal table must land on the created line'
     );
@@ -906,7 +906,7 @@ async function main() {
     });
     await delay(150);
     const afterTableSelection = await evaluate(client,
-      `window.paperReaderMarkdownPerformance.selectionText`);
+      `window.readexMarkdownPerformance.selectionText`);
     assert.ok(afterTableSelection.includes('After table'),
       `Drag-selecting text after a table failed: ${JSON.stringify(afterTableSelection)}`);
     await evaluate(client,
@@ -921,7 +921,7 @@ async function main() {
       `window.postMessage({type:'update',content:${JSON.stringify(compactTable)}},'*')`);
     await delay(320);
     const tableBorder = await evaluate(client, `(() => {
-      const style = getComputedStyle(document.querySelector('.paper-reader-cm-table table'));
+      const style = getComputedStyle(document.querySelector('.readex-cm-table table'));
       return {
         top: style.borderTopWidth, left: style.borderLeftWidth,
         bottom: style.borderBottomWidth, right: style.borderRightWidth,
@@ -932,7 +932,7 @@ async function main() {
       `The table needs a thin outer border: ${JSON.stringify(tableBorder)}`);
     const pressCellEnd = async (column) => {
       const point = await evaluate(client, `(() => {
-        const cell = document.querySelector('.paper-reader-cm-table tbody td:nth-child(${column}) .paper-reader-cm-cell');
+        const cell = document.querySelector('.readex-cm-table tbody td:nth-child(${column}) .readex-cm-cell');
         const rect = cell.getBoundingClientRect();
         return { x: rect.right - 6, y: rect.top + rect.height / 2 };
       })()`);
@@ -946,9 +946,9 @@ async function main() {
     await client.send("Input.insertText", { text: "\\" });
     await delay(650);
     const afterMiddleBackslash = await evaluate(client, `({
-      doc: window.paperReaderMarkdownPerformance.documentText,
-      tables: document.querySelectorAll('.paper-reader-cm-table').length,
-      cells: [...document.querySelectorAll('.paper-reader-cm-table .paper-reader-cm-cell')]
+      doc: window.readexMarkdownPerformance.documentText,
+      tables: document.querySelectorAll('.readex-cm-table').length,
+      cells: [...document.querySelectorAll('.readex-cm-table .readex-cm-cell')]
         .map((cell) => cell.textContent),
     })`);
     assert.strictEqual(afterMiddleBackslash.tables, 1,
@@ -961,9 +961,9 @@ async function main() {
     await client.send("Input.insertText", { text: "\\" });
     await delay(650);
     const afterLastBackslash = await evaluate(client, `({
-      doc: window.paperReaderMarkdownPerformance.documentText,
-      tables: document.querySelectorAll('.paper-reader-cm-table').length,
-      cells: [...document.querySelectorAll('.paper-reader-cm-table .paper-reader-cm-cell')]
+      doc: window.readexMarkdownPerformance.documentText,
+      tables: document.querySelectorAll('.readex-cm-table').length,
+      cells: [...document.querySelectorAll('.readex-cm-table .readex-cm-cell')]
         .map((cell) => cell.textContent),
     })`);
     assert.strictEqual(afterLastBackslash.tables, 1,
@@ -976,7 +976,7 @@ async function main() {
     // The append-row control sits in the wrapper's new bottom band, so hovering its own box
     // must reveal it. It used to be placed below the widget where no mousemove could reach it.
     const appendControl = await evaluate(client, `(() => {
-      const rect = window.paperReaderMarkdownPerformance.tableControlRects
+      const rect = window.readexMarkdownPerformance.tableControlRects
         .find((entry) => entry.id.startsWith('appendRow:'));
       return rect ? { x: Math.round(rect.x + rect.width / 2), y: Math.round(rect.y + rect.height / 2) } : null;
     })()`);
@@ -984,7 +984,7 @@ async function main() {
     await client.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...appendControl });
     await delay(160);
     const appendVisible = await evaluate(client,
-      `window.paperReaderMarkdownPerformance.visibleTableControls`);
+      `window.readexMarkdownPerformance.visibleTableControls`);
     assert.ok(appendVisible.some((entry) => entry.startsWith('appendRow:')),
       `Hovering the append-row control must reveal it: ${JSON.stringify({ appendControl, appendVisible })}`);
     await evaluate(client,
@@ -998,8 +998,8 @@ async function main() {
       `window.postMessage({type:'update',content:${JSON.stringify(copyFixture)}},'*')`);
     await delay(320);
     const copyButtons = await evaluate(client, `({
-      math: document.querySelectorAll('.paper-reader-cm-math .paper-reader-cm-block-copy').length,
-      table: document.querySelectorAll('.paper-reader-cm-table .paper-reader-cm-block-copy').length,
+      math: document.querySelectorAll('.readex-cm-math .readex-cm-block-copy').length,
+      table: document.querySelectorAll('.readex-cm-table .readex-cm-block-copy').length,
     })`);
     assert.deepStrictEqual(copyButtons, { math: 1, table: 1 },
       `Copy buttons missing from display math or table: ${JSON.stringify(copyButtons)}`);
@@ -1018,15 +1018,15 @@ async function main() {
       await delay(180);
       return point;
     };
-    await clickCopyButton('.paper-reader-cm-math .paper-reader-cm-block-copy');
+    await clickCopyButton('.readex-cm-math .readex-cm-block-copy');
     const mathCopy = await evaluate(client, `(() => {
-      const p = window.paperReaderMarkdownPerformance;
-      const last = window.__paperReaderMessages.filter((message) => message.type === 'copyBlockSource').at(-1);
+      const p = window.readexMarkdownPerformance;
+      const last = window.__readexMessages.filter((message) => message.type === 'copyBlockSource').at(-1);
       return {
         copied: last?.content,
-        math: document.querySelectorAll('.paper-reader-cm-math').length,
+        math: document.querySelectorAll('.readex-cm-math').length,
         editingBlock: p.editingBlock,
-        buttonCopied: document.querySelector('.paper-reader-cm-math .paper-reader-cm-block-copy')?.dataset.copied,
+        buttonCopied: document.querySelector('.readex-cm-math .readex-cm-block-copy')?.dataset.copied,
       };
     })()`);
     assert.strictEqual(mathCopy.copied, '$$ x^2 $$',
@@ -1037,13 +1037,13 @@ async function main() {
       `Copying display math entered source edit mode: ${JSON.stringify(mathCopy)}`);
     assert.strictEqual(mathCopy.buttonCopied, 'true',
       `Copy button did not show copied feedback: ${JSON.stringify(mathCopy)}`);
-    await clickCopyButton('.paper-reader-cm-table .paper-reader-cm-block-copy');
+    await clickCopyButton('.readex-cm-table .readex-cm-block-copy');
     const tableCopy = await evaluate(client, `(() => {
-      const last = window.__paperReaderMessages.filter((message) => message.type === 'copyBlockSource').at(-1);
+      const last = window.__readexMessages.filter((message) => message.type === 'copyBlockSource').at(-1);
       return {
         copied: last?.content,
-        tables: document.querySelectorAll('.paper-reader-cm-table').length,
-        editingBlock: window.paperReaderMarkdownPerformance.editingBlock,
+        tables: document.querySelectorAll('.readex-cm-table').length,
+        editingBlock: window.readexMarkdownPerformance.editingBlock,
       };
     })()`);
     assert.strictEqual(tableCopy.copied, '| A | B |\n| --- | --- |\n| 1 | 2 |',
@@ -1055,7 +1055,7 @@ async function main() {
 
     // Cell editing focus is a neutral grey, not the theme's blue-tinted inactive selection.
     const cellPoint = await evaluate(client, `(() => {
-      const cell = document.querySelector('.paper-reader-cm-table tbody td:first-child .paper-reader-cm-cell');
+      const cell = document.querySelector('.readex-cm-table tbody td:first-child .readex-cm-cell');
       const rect = cell.getBoundingClientRect();
       return { x: rect.left + 10, y: rect.top + rect.height / 2 };
     })()`);
@@ -1065,7 +1065,7 @@ async function main() {
       button: "left", buttons: 0, clickCount: 1 });
     await delay(120);
     const focusedCellBackground = await evaluate(client,
-      `(() => { const cell = document.querySelector('.paper-reader-cm-cell:focus'); return cell ? getComputedStyle(cell).backgroundColor : null; })()`);
+      `(() => { const cell = document.querySelector('.readex-cm-cell:focus'); return cell ? getComputedStyle(cell).backgroundColor : null; })()`);
     assert.strictEqual(focusedCellBackground, 'rgba(127, 127, 127, 0.14)',
       `Focused cell must use a neutral light grey: ${JSON.stringify(focusedCellBackground)}`);
     await evaluate(client,
@@ -1093,7 +1093,7 @@ async function main() {
     await delay(400);
     const clickTableCopy = async () => {
       const point = await evaluate(client, `(() => {
-        const button = document.querySelector('.paper-reader-cm-table .paper-reader-cm-block-copy');
+        const button = document.querySelector('.readex-cm-table .readex-cm-block-copy');
         const rect = button.getBoundingClientRect();
         return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
       })()`);
@@ -1103,13 +1103,13 @@ async function main() {
         button: "left", buttons: 0, clickCount: 1 });
       await delay(200);
     };
-    const lastCopy = () => evaluate(client, `window.__paperReaderMessages
+    const lastCopy = () => evaluate(client, `window.__readexMessages
       .filter((message) => message.type === 'copyBlockSource').at(-1)?.content`);
     await clickTableCopy();
     assert.strictEqual(await lastCopy(), '| A | B |\n| --- | --- |\n| 1 | 2 |',
       'Copying after editing before the table must use the shifted block range');
     const editedCellPoint = await evaluate(client, `(() => {
-      const cell = document.querySelector('.paper-reader-cm-table tbody td:first-child .paper-reader-cm-cell');
+      const cell = document.querySelector('.readex-cm-table tbody td:first-child .readex-cm-cell');
       const rect = cell.getBoundingClientRect();
       return { x: rect.right - 6, y: rect.top + rect.height / 2 };
     })()`);
@@ -1139,13 +1139,13 @@ async function main() {
     await client.send("Input.insertText", { text: editedTableSource });
     await delay(700);
     const pastedTableState = await evaluate(client, `(() => {
-      const wrappers = [...document.querySelectorAll('.paper-reader-cm-table')];
+      const wrappers = [...document.querySelectorAll('.readex-cm-table')];
       return {
         tables: wrappers.length,
         cells: wrappers.map((wrapper) =>
-          [...wrapper.querySelectorAll('.paper-reader-cm-cell')].map((cell) => cell.textContent)),
+          [...wrapper.querySelectorAll('.readex-cm-cell')].map((cell) => cell.textContent)),
         controls: wrappers.map((wrapper) =>
-          wrapper.querySelectorAll('.paper-reader-cm-table-control').length),
+          wrapper.querySelectorAll('.readex-cm-table-control').length),
       };
     })()`);
     assert.strictEqual(pastedTableState.tables, 2,
@@ -1191,14 +1191,14 @@ async function main() {
       'Pasting a table directly under a table must be normalized by the paste handler');
     await delay(700);
     const adjacentPasted = await evaluate(client, `(() => {
-      const wrappers = [...document.querySelectorAll('.paper-reader-cm-table')];
+      const wrappers = [...document.querySelectorAll('.readex-cm-table')];
       return {
-        doc: window.paperReaderMarkdownPerformance.documentText,
+        doc: window.readexMarkdownPerformance.documentText,
         tables: wrappers.length,
         cells: wrappers.map((wrapper) =>
-          [...wrapper.querySelectorAll('.paper-reader-cm-cell')].map((cell) => cell.textContent)),
+          [...wrapper.querySelectorAll('.readex-cm-cell')].map((cell) => cell.textContent)),
         controls: wrappers.map((wrapper) =>
-          wrapper.querySelectorAll('.paper-reader-cm-table-control').length),
+          wrapper.querySelectorAll('.readex-cm-table-control').length),
       };
     })()`);
     assert.ok(adjacentPasted.doc.includes('\n\n| A | B |'),
@@ -1233,15 +1233,15 @@ async function main() {
     await client.send("Input.insertText", { text: pastedTableSource });
     await delay(700);
     const fallbackPasted = await evaluate(client, `(() => {
-      const wrappers = [...document.querySelectorAll('.paper-reader-cm-table')];
+      const wrappers = [...document.querySelectorAll('.readex-cm-table')];
       return {
-        doc: window.paperReaderMarkdownPerformance.documentText,
+        doc: window.readexMarkdownPerformance.documentText,
         tables: wrappers.length,
         cells: wrappers.map((wrapper) =>
-          [...wrapper.querySelectorAll('.paper-reader-cm-cell')].map((cell) => cell.textContent)),
+          [...wrapper.querySelectorAll('.readex-cm-cell')].map((cell) => cell.textContent)),
         controls: wrappers.map((wrapper) =>
-          wrapper.querySelectorAll('.paper-reader-cm-table-control').length),
-        blocks: window.paperReaderMarkdownPerformance.documentBlocks,
+          wrapper.querySelectorAll('.readex-cm-table-control').length),
+        blocks: window.readexMarkdownPerformance.documentBlocks,
       };
     })()`);
     assert.ok(fallbackPasted.doc.includes('\n\n| A | B |'),
@@ -1273,11 +1273,11 @@ async function main() {
     await client.send("Input.insertText", { text: '| 5 | 6 |' });
     await delay(700);
     const mergedState = await evaluate(client, `(() => {
-      const wrapper = document.querySelector('.paper-reader-cm-table');
+      const wrapper = document.querySelector('.readex-cm-table');
       return {
-        tables: document.querySelectorAll('.paper-reader-cm-table').length,
-        blocks: window.paperReaderMarkdownPerformance.documentBlocks,
-        cells: wrapper ? [...wrapper.querySelectorAll('.paper-reader-cm-cell')]
+        tables: document.querySelectorAll('.readex-cm-table').length,
+        blocks: window.readexMarkdownPerformance.documentBlocks,
+        cells: wrapper ? [...wrapper.querySelectorAll('.readex-cm-cell')]
           .map((cell) => cell.textContent) : [],
       };
     })()`);
@@ -1298,11 +1298,11 @@ async function main() {
       `window.postMessage({type:'update',content:${JSON.stringify(twoTables)}},'*')`);
     await delay(360);
     const secondTable = await evaluate(client, `(() => {
-      const wrapper = [...document.querySelectorAll('.paper-reader-cm-table')][1];
+      const wrapper = [...document.querySelectorAll('.readex-cm-table')][1];
       const table = wrapper.querySelector('table').getBoundingClientRect();
-      const copy = wrapper.querySelector('.paper-reader-cm-block-copy').getBoundingClientRect();
+      const copy = wrapper.querySelector('.readex-cm-block-copy').getBoundingClientRect();
       const deleteRow = wrapper.querySelector(
-        '.paper-reader-cm-table-control[data-table-action="deleteRow"][data-table-index="0"]'
+        '.readex-cm-table-control[data-table-action="deleteRow"][data-table-index="0"]'
       ).getBoundingClientRect();
       return {
         paddingTop: getComputedStyle(wrapper).paddingTop,
@@ -1321,7 +1321,7 @@ async function main() {
     await client.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...secondTable.deletePoint });
     await delay(160);
     const secondVisible = await evaluate(client,
-      `window.paperReaderMarkdownPerformance.visibleTableControls`);
+      `window.readexMarkdownPerformance.visibleTableControls`);
     assert.ok(secondVisible.some((entry) => entry.startsWith('deleteRow:')),
       `The second table's controls must appear near it: ${JSON.stringify({ secondTable, secondVisible })}`);
     await evaluate(client,
@@ -1349,8 +1349,8 @@ async function main() {
         `window.postMessage({type:'update',content:${JSON.stringify(cursorFixture)}},'*')`);
       await delay(250);
       const clickAt = async (selector, character, sourceOffset, lineText) => {
-        if (selector.includes('.paper-reader-cm-')) {
-          await evaluate(client, 'window.paperReaderMarkdownPerformance.resetEditingBlock()');
+        if (selector.includes('.readex-cm-')) {
+          await evaluate(client, 'window.readexMarkdownPerformance.resetEditingBlock()');
           await delay(80);
         }
         const point = await evaluate(client, `(() => {
@@ -1385,10 +1385,10 @@ async function main() {
         });
         await delay(30);
         const actual = await evaluate(client,
-          'window.paperReaderMarkdownPerformance.selectionFrom');
-        if (selector.includes('.paper-reader-cm-math')) {
+          'window.readexMarkdownPerformance.selectionFrom');
+        if (selector.includes('.readex-cm-math')) {
           const activation = await evaluate(client,
-            'window.paperReaderMarkdownPerformance.lastWidgetActivation');
+            'window.readexMarkdownPerformance.lastWidgetActivation');
           assert.ok(activation?.clickedSource,
             `Formula glyph has no source mapping: ${JSON.stringify({character, activation})}`);
           const expected = activation.sourceRange.start + activation.clickedSource.end;
@@ -1398,7 +1398,7 @@ async function main() {
             })}`);
           return actual;
         }
-        if (!selector.includes('.paper-reader-cm-')) {
+        if (!selector.includes('.readex-cm-')) {
           assert.strictEqual(actual, sourceOffset,
             `${selector} source click missed its character boundary: ${JSON.stringify({
               character, actual, sourceOffset,
@@ -1447,21 +1447,21 @@ async function main() {
         });
         await delay(30);
         const actual = await evaluate(client,
-          'window.paperReaderMarkdownPerformance.selectionFrom');
+          'window.readexMarkdownPerformance.selectionFrom');
         assert.strictEqual(actual, sourceOffset,
           `Source click missed its character boundary: ${JSON.stringify({
             lineText, character, actual, sourceOffset, point,
           })}`);
       };
       const formulaStart = cursorFixture.indexOf('abcdefghij+klmnop');
-      await clickAt('.paper-reader-cm-math .katex-html', 'k', formulaStart + 12, 'abcdefghij+klmnop');
+      await clickAt('.readex-cm-math .katex-html', 'k', formulaStart + 12, 'abcdefghij+klmnop');
       await clickSourceAt('abcdefghij+klmnop', 'b', 0, formulaStart + 2);
-      await clickAt('.paper-reader-cm-math .katex-html', 'k', formulaStart + 12, 'abcdefghij+klmnop');
+      await clickAt('.readex-cm-math .katex-html', 'k', formulaStart + 12, 'abcdefghij+klmnop');
       await clickSourceAt('abcdefghij+klmnop', 'p', 0, formulaStart + 17);
       const codeStart = cursorFixture.indexOf('alpha beta gamma');
-      await clickAt('.paper-reader-cm-code-block code', 'g', codeStart + 12, 'alpha beta gamma');
+      await clickAt('.readex-cm-code-block code', 'g', codeStart + 12, 'alpha beta gamma');
       const tableStart = cursorFixture.indexOf('| alpha | beta gamma |');
-      await clickAt('.paper-reader-cm-table td:last-child', 'g', tableStart + 16, 'beta gamma');
+      await clickAt('.readex-cm-table td:last-child', 'g', tableStart + 16, 'beta gamma');
       const quoteStart = cursorFixture.indexOf('Quoted reference text');
       await clickAt('.cm-line', 'e', quoteStart + 5, 'Quoted reference text with a distinct ending.');
       const bodyStart = cursorFixture.indexOf('Body text');
@@ -1486,23 +1486,23 @@ async function main() {
       const taggedStart = normalized.lastIndexOf('$$', taggedBody);
       const taggedEnd = normalized.indexOf('$$', taggedBody) + 2;
       await evaluate(client,
-        `window.paperReaderMarkdownPerformance.scrollToPosition(${taggedStart})`);
+        `window.readexMarkdownPerformance.scrollToPosition(${taggedStart})`);
       await delay(300);
       const targets = [0.2, 0.4, 0.55, 0.65, 0.75, 0.82, 0.9];
       const results = [];
       for (const fraction of targets) {
-        await evaluate(client, `window.paperReaderMarkdownPerformance.resetEditingBlock()`);
+        await evaluate(client, `window.readexMarkdownPerformance.resetEditingBlock()`);
         await evaluate(client,
-          `window.paperReaderMarkdownPerformance.scrollToPosition(${taggedStart})`);
+          `window.readexMarkdownPerformance.scrollToPosition(${taggedStart})`);
         await delay(120);
         const point = await evaluate(client, `(() => {
-          const node = [...document.querySelectorAll('.paper-reader-cm-math')]
+          const node = [...document.querySelectorAll('.readex-cm-math')]
             .find((item) => item.dataset.source?.includes('tag{4}'));
           const visual = node?.querySelector('.katex-html');
           if (!node || !visual) return {missing: true,
-            count: document.querySelectorAll('.paper-reader-cm-math').length,
+            count: document.querySelectorAll('.readex-cm-math').length,
             scrollTop: document.querySelector('.cm-scroller')?.scrollTop,
-            tagged: [...document.querySelectorAll('.paper-reader-cm-math')]
+            tagged: [...document.querySelectorAll('.readex-cm-math')]
               .map((item) => item.dataset.source?.slice(-20))};
           const rect = visual.getBoundingClientRect();
           const targetX = rect.left + rect.width * ${fraction};
@@ -1525,7 +1525,7 @@ async function main() {
           const y = best.box.top + best.box.height / 2;
           return {x, y,
             text: best.textNode.data[best.offset],
-            hit: document.elementFromPoint(x, y)?.closest('.paper-reader-cm-math') === node};
+            hit: document.elementFromPoint(x, y)?.closest('.readex-cm-math') === node};
         })()`);
         assert.ok(point?.hit, `Could not hit formula (4): ${JSON.stringify(point)}`);
         await client.send('Input.dispatchMouseEvent', {
@@ -1538,9 +1538,9 @@ async function main() {
         });
         await delay(40);
         const result = await evaluate(client, `({
-          caret: window.paperReaderMarkdownPerformance.selectionFrom,
-          activation: window.paperReaderMarkdownPerformance.lastWidgetActivation,
-          source: window.paperReaderMarkdownPerformance.documentText,
+          caret: window.readexMarkdownPerformance.selectionFrom,
+          activation: window.readexMarkdownPerformance.lastWidgetActivation,
+          source: window.readexMarkdownPerformance.documentText,
         })`);
         assert.strictEqual(result.caret, result.activation.sourceOffset,
           `Final caret disagrees with clicked glyph mapping: ${JSON.stringify(result)}`);
@@ -1574,12 +1574,12 @@ async function main() {
       }
       assert.ok(new Set(results.map((item) => item.caret)).size >= 3,
         `Different formula positions collapsed to one caret: ${JSON.stringify(results)}`);
-      await evaluate(client, 'window.paperReaderMarkdownPerformance.resetEditingBlock()');
+      await evaluate(client, 'window.readexMarkdownPerformance.resetEditingBlock()');
       await evaluate(client,
-        `window.paperReaderMarkdownPerformance.scrollToPosition(${taggedStart})`);
+        `window.readexMarkdownPerformance.scrollToPosition(${taggedStart})`);
       await delay(120);
       const entryPoint = await evaluate(client, `(() => {
-        const node = [...document.querySelectorAll('.paper-reader-cm-math')]
+        const node = [...document.querySelectorAll('.readex-cm-math')]
           .find((item) => item.dataset.source?.includes('tag{4}'));
         const rect = node?.querySelector('.katex-html')?.getBoundingClientRect();
         return rect ? { x: rect.left + rect.width * 0.9, y: rect.top + rect.height / 2 } : null;
@@ -1613,9 +1613,9 @@ async function main() {
             return {
               x: rect.left + rect.width * 0.75,
               y: rect.top + rect.height / 2,
-              expected: Number(line.dataset.paperReaderLineFrom) + targetOffset + 1,
+              expected: Number(line.dataset.readexLineFrom) + targetOffset + 1,
               character: node.data[offset],
-              lineFrom: Number(line.dataset.paperReaderLineFrom),
+              lineFrom: Number(line.dataset.readexLineFrom),
               targetOffset,
             };
           }
@@ -1634,7 +1634,7 @@ async function main() {
       });
       await delay(50);
       const sourceCaret = await evaluate(client,
-        'window.paperReaderMarkdownPerformance.selectionFrom');
+        'window.readexMarkdownPerformance.selectionFrom');
       assert.strictEqual(sourceCaret, sourcePoint.expected,
         `Click before \\tag{4} missed its exact source caret: ${JSON.stringify({
           sourcePoint, sourceCaret,
@@ -1650,10 +1650,10 @@ async function main() {
     const previewWidgets = await evaluate(
       client,
       `({
-        inlineCode: document.querySelectorAll('.paper-reader-cm-inline-code-source').length,
-        codeBlocks: document.querySelectorAll('.paper-reader-cm-code-block').length,
-        inlineMath: document.querySelectorAll('.paper-reader-cm-inline-math').length,
-        tables: document.querySelectorAll('.paper-reader-cm-table').length,
+        inlineCode: document.querySelectorAll('.readex-cm-inline-code-source').length,
+        codeBlocks: document.querySelectorAll('.readex-cm-code-block').length,
+        inlineMath: document.querySelectorAll('.readex-cm-inline-math').length,
+        tables: document.querySelectorAll('.readex-cm-table').length,
       })`
     );
     if (process.env.MARKDOWN_SWEEP === 'true' && fixturePath) {
@@ -1668,15 +1668,15 @@ async function main() {
     }
     if (fixturePath) {
       const initialImage = await evaluate(client, `(() => {
-        const image = document.querySelector('.paper-reader-cm-image img');
+        const image = document.querySelector('.readex-cm-image img');
         return {
           complete: image?.complete,
           width: image?.naturalWidth,
           src: image?.src,
-          widgetCount: document.querySelectorAll('.paper-reader-cm-image').length,
-          blockCount: window.paperReaderMarkdownPerformance?.documentBlocks,
-          blockTypes: window.paperReaderMarkdownPerformance?.documentBlockTypes,
-          sourceHasFigure: window.paperReaderMarkdownPerformance?.documentText.includes('223ed8088c13ab489352fd30b711eb9fc1e7b8178d1a92ac9b8e903bd2580bc2.jpg'),
+          widgetCount: document.querySelectorAll('.readex-cm-image').length,
+          blockCount: window.readexMarkdownPerformance?.documentBlocks,
+          blockTypes: window.readexMarkdownPerformance?.documentBlockTypes,
+          sourceHasFigure: window.readexMarkdownPerformance?.documentText.includes('223ed8088c13ab489352fd30b711eb9fc1e7b8178d1a92ac9b8e903bd2580bc2.jpg'),
         };
       })()`);
       let fixtureState;
@@ -1687,9 +1687,9 @@ async function main() {
         await evaluate(client, `document.querySelector('.cm-scroller').scrollTop = ${top}`);
         await delay(80);
         fixtureState = await evaluate(client, `(() => {
-        const display = [...document.querySelectorAll('.paper-reader-cm-math')];
-        const inline = [...document.querySelectorAll('.paper-reader-cm-inline-math')];
-        const image = document.querySelector('.paper-reader-cm-image img');
+        const display = [...document.querySelectorAll('.readex-cm-math')];
+        const inline = [...document.querySelectorAll('.readex-cm-inline-math')];
+        const image = document.querySelector('.readex-cm-image img');
         const tagged = display.find((node) => node.dataset.source?.includes('\\\\tag{4}'));
         const arrayInline = inline.find((node) => node.dataset.source?.includes('\\\\begin{array}'));
         return {
@@ -1751,7 +1751,7 @@ async function main() {
         type: 'mouseReleased', ...sectionPoint, button: 'left', buttons: 0, clickCount: 1,
       });
       const sectionCaret = await evaluate(client,
-        'window.paperReaderMarkdownPerformance?.selectionFrom');
+        'window.readexMarkdownPerformance?.selectionFrom');
       const sectionStart = normalizedFixture.indexOf(sectionTitle);
       assert.ok(Math.abs(sectionCaret - (sectionStart + 4)) <= 2,
         `Section 2.1 caret is offset after image: ${JSON.stringify({
@@ -1759,7 +1759,7 @@ async function main() {
           sectionStart,
           sectionPoint,
           source: normalizedFixture.slice(sectionStart - 8, sectionStart + 35),
-          selectionText: await evaluate(client, 'window.paperReaderMarkdownPerformance?.selectionText'),
+          selectionText: await evaluate(client, 'window.readexMarkdownPerformance?.selectionText'),
         })}`);
       const paragraph = '下面我们展示如何利用多副本测量来开发解决DIPE的算法，并开发用于证明下界的工具。';
       await evaluate(client, `(() => {
@@ -1790,7 +1790,7 @@ async function main() {
         type: 'mouseReleased', ...paragraphPoint, button: 'left', buttons: 0, clickCount: 1,
       });
       const paragraphCaret = await evaluate(client,
-        'window.paperReaderMarkdownPerformance?.selectionFrom');
+        'window.readexMarkdownPerformance?.selectionFrom');
       const paragraphStart = normalizedFixture.indexOf(paragraph);
       assert.ok(Math.abs(paragraphCaret - (paragraphStart + 8)) <= 2,
         `Body caret is offset after image: ${JSON.stringify({paragraphCaret, paragraphStart})}`);
@@ -1858,7 +1858,7 @@ async function main() {
       const clickWidgetAtSource = async (target, selector) => {
         let lastPoint = null;
         for (let attempt = 0; attempt < 8; attempt += 1) {
-          await evaluate(client, `window.paperReaderMarkdownPerformance.scrollToPosition(${target.from})`);
+          await evaluate(client, `window.readexMarkdownPerformance.scrollToPosition(${target.from})`);
           await delay(70);
           const point = await evaluate(client, `(() => {
             const node = [...document.querySelectorAll(${JSON.stringify(selector)})]
@@ -1899,7 +1899,7 @@ async function main() {
             await client.send('Input.dispatchMouseEvent', {
               type: 'mouseReleased', x: point.x, y: point.y, button: 'left', buttons: 0, clickCount: 1,
             });
-            const caret = await evaluate(client, 'window.paperReaderMarkdownPerformance?.selectionFrom');
+            const caret = await evaluate(client, 'window.readexMarkdownPerformance?.selectionFrom');
             assert.ok(caret >= point.from && caret <= point.to,
               `Widget caret escaped source: ${JSON.stringify({target, point, caret})}`);
             return;
@@ -1911,8 +1911,8 @@ async function main() {
             left: s.getBoundingClientRect().left, right: s.getBoundingClientRect().right,
             clientWidth: s.clientWidth, scrollWidth: s.scrollWidth, scrollLeft: s.scrollLeft,
           }; })(),
-          documentTextLength: window.paperReaderMarkdownPerformance?.documentText?.length,
-          visibleChars: window.paperReaderMarkdownPerformance?.visibleScanChars,
+          documentTextLength: window.readexMarkdownPerformance?.documentText?.length,
+          visibleChars: window.readexMarkdownPerformance?.visibleScanChars,
           nodes: [...document.querySelectorAll(${JSON.stringify(selector)})]
             .map((item) => ({from:item.dataset.from,to:item.dataset.to,top:item.getBoundingClientRect().top}))
             .filter((item) => Math.abs(Number(item.from) - ${target.from}) < 2000)
@@ -1920,10 +1920,10 @@ async function main() {
         }))()`);
         assert.fail(`Could not mount widget for source range ${JSON.stringify({target, point: lastPoint, debugNodes})}`);
       };
-      for (const target of sample(displayTargets)) await clickWidgetAtSource(target, '.paper-reader-cm-math');
-      for (const target of sample(inlineTargets)) await clickWidgetAtSource(target, '.paper-reader-cm-inline-math');
+      for (const target of sample(displayTargets)) await clickWidgetAtSource(target, '.readex-cm-math');
+      for (const target of sample(inlineTargets)) await clickWidgetAtSource(target, '.readex-cm-inline-math');
       const clickTextAtSource = async (target) => {
-        await evaluate(client, `window.paperReaderMarkdownPerformance.scrollToPosition(${target.from})`);
+        await evaluate(client, `window.readexMarkdownPerformance.scrollToPosition(${target.from})`);
         await delay(70);
         const point = await evaluate(client, `(() => {
           const line = [...document.querySelectorAll('.cm-line')]
@@ -1966,7 +1966,7 @@ async function main() {
         await client.send('Input.dispatchMouseEvent', {
           type: 'mouseReleased', x: point.x, y: point.y, button: 'left', buttons: 0, clickCount: 1,
         });
-        const caret = await evaluate(client, 'window.paperReaderMarkdownPerformance?.selectionFrom');
+        const caret = await evaluate(client, 'window.readexMarkdownPerformance?.selectionFrom');
         assert.ok(caret >= target.from - 2 && caret <= target.from + target.line.length,
           `Text caret escaped source line: ${JSON.stringify({target, caret})}`);
       };
@@ -1990,16 +1990,16 @@ async function main() {
       const taggedBody = normalizedFixture.indexOf('\\tag{4}');
       const taggedStart = normalizedFixture.lastIndexOf('$$', taggedBody);
       const taggedEnd = normalizedFixture.indexOf('$$', taggedBody);
-      await evaluate(client, `window.paperReaderMarkdownPerformance.scrollToPosition(${taggedStart})`);
+      await evaluate(client, `window.readexMarkdownPerformance.scrollToPosition(${taggedStart})`);
       await delay(100);
       await evaluate(client, `(() => {
-        const node = [...document.querySelectorAll('.paper-reader-cm-math')]
+        const node = [...document.querySelectorAll('.readex-cm-math')]
           .find((item) => item.dataset.source?.includes('\\\\tag{4}'));
         node?.scrollIntoView({block: 'center'});
       })()`);
       await delay(120);
       const taggedPoint = await evaluate(client, `(() => {
-        const node = [...document.querySelectorAll('.paper-reader-cm-math')]
+        const node = [...document.querySelectorAll('.readex-cm-math')]
           .find((item) => item.dataset.source?.includes('\\\\tag{4}'));
         const rect = node.getBoundingClientRect();
         return {x: rect.left + rect.width * .65, y: rect.top + rect.height / 2};
@@ -2011,17 +2011,17 @@ async function main() {
         type: 'mouseReleased', ...taggedPoint, button: 'left', buttons: 0, clickCount: 1,
       });
       const taggedCaret = await evaluate(client,
-        'window.paperReaderMarkdownPerformance?.selectionFrom');
+        'window.readexMarkdownPerformance?.selectionFrom');
       assert.ok(taggedCaret >= taggedStart && taggedCaret <= taggedEnd + 2,
         `Formula (4) click did not enter its source: ${JSON.stringify({
           taggedCaret,
           taggedStart,
-          selectionTo: await evaluate(client, 'window.paperReaderMarkdownPerformance?.selectionTo'),
-          selectionText: await evaluate(client, 'window.paperReaderMarkdownPerformance?.selectionText'),
+          selectionTo: await evaluate(client, 'window.readexMarkdownPerformance?.selectionTo'),
+          selectionText: await evaluate(client, 'window.readexMarkdownPerformance?.selectionText'),
           active: await evaluate(client, 'document.activeElement?.outerHTML?.slice(0, 180)'),
           point: taggedPoint,
           rect: await evaluate(client, `(() => {
-            const node = [...document.querySelectorAll('.paper-reader-cm-math')]
+            const node = [...document.querySelectorAll('.readex-cm-math')]
               .find((item) => item.dataset.source?.includes('\\\\tag{4}'));
             if (!node) return null;
             const rect = node.getBoundingClientRect();
@@ -2031,14 +2031,14 @@ async function main() {
       let inlinePoint;
       for (let attempt = 0; attempt < 8; attempt += 1) {
         inlinePoint = await evaluate(client, `(() => {
-          const node = [...document.querySelectorAll('.paper-reader-cm-inline-math')]
+          const node = [...document.querySelectorAll('.readex-cm-inline-math')]
             .find((item) => item.dataset.source?.includes('\\\\begin{array}'));
           if (!node) return null;
           const rect = node.getBoundingClientRect();
           const x = rect.left + rect.width * .7;
           const y = rect.top + rect.height / 2;
           const visible = y >= 0 && y <= window.innerHeight;
-          const hit = document.elementFromPoint(x, y)?.closest('.paper-reader-cm-inline-math') === node;
+          const hit = document.elementFromPoint(x, y)?.closest('.readex-cm-inline-math') === node;
           if (!visible || !hit) {
             document.querySelector('.cm-scroller').scrollTop += rect.top - window.innerHeight / 2;
           }
@@ -2056,7 +2056,7 @@ async function main() {
         type: 'mouseReleased', ...inlinePoint, button: 'left', buttons: 0, clickCount: 1,
       });
       const inlineCaret = await evaluate(client,
-        'window.paperReaderMarkdownPerformance?.selectionFrom');
+        'window.readexMarkdownPerformance?.selectionFrom');
       const inlineStart = Number(inlinePoint.from);
       const inlineEnd = Number(inlinePoint.to);
       assert.ok(inlineCaret >= inlineStart && inlineCaret <= inlineEnd,
@@ -2065,7 +2065,7 @@ async function main() {
           inlineStart,
           inlineEnd,
           inlinePoint,
-          selectionText: await evaluate(client, 'window.paperReaderMarkdownPerformance?.selectionText'),
+          selectionText: await evaluate(client, 'window.readexMarkdownPerformance?.selectionText'),
           active: await evaluate(client, 'document.activeElement?.className'),
         })}`);
       console.log(JSON.stringify({ fixture: fixturePath, ...fixtureState, taggedCaret }));
@@ -2111,7 +2111,7 @@ async function main() {
       });
       const quoteSelection = await evaluate(
         client,
-        `window.paperReaderMarkdownPerformance?.selectionFrom`
+        `window.readexMarkdownPerformance?.selectionFrom`
       );
       const quoteOffset = documentContent.indexOf('Quoted text');
       assert.ok(
@@ -2161,25 +2161,25 @@ async function main() {
       const quoteDragSelection = await evaluate(
         client,
         `({
-          text: window.paperReaderMarkdownPerformance?.selectionText,
-          from: window.paperReaderMarkdownPerformance?.selectionFrom,
-          to: window.paperReaderMarkdownPerformance?.selectionTo,
+          text: window.readexMarkdownPerformance?.selectionText,
+          from: window.readexMarkdownPerformance?.selectionFrom,
+          to: window.readexMarkdownPerformance?.selectionTo,
         })`
       );
       assert.ok(
         quoteDragSelection.text.includes('Quoted text'),
         `Quote drag did not select the quote text: ${JSON.stringify(quoteDragSelection)}`
       );
-      await clickElement(client, '.paper-reader-cm-table td:last-child');
+      await clickElement(client, '.readex-cm-table td:last-child');
       const tableSelection = await evaluate(
         client,
         `({
-          from: window.paperReaderMarkdownPerformance?.selectionFrom,
-          to: window.paperReaderMarkdownPerformance?.selectionTo,
-          content: window.paperReaderMarkdownPerformance?.documentText,
-          editingBlock: window.paperReaderMarkdownPerformance?.editingBlock,
-          tables: document.querySelectorAll('.paper-reader-cm-table').length,
-          activeInsideCell: !!document.activeElement?.closest?.('.paper-reader-cm-cell'),
+          from: window.readexMarkdownPerformance?.selectionFrom,
+          to: window.readexMarkdownPerformance?.selectionTo,
+          content: window.readexMarkdownPerformance?.documentText,
+          editingBlock: window.readexMarkdownPerformance?.editingBlock,
+          tables: document.querySelectorAll('.readex-cm-table').length,
+          activeInsideCell: !!document.activeElement?.closest?.('.readex-cm-cell'),
         })`
       );
       // The caret now lives in the cell, so the editor selection is intentionally untouched.
@@ -2200,7 +2200,7 @@ async function main() {
       await evaluate(
         client,
         `document.querySelector('[data-command="outline"]').click();
-        [...document.querySelectorAll('.paper-reader-outline-item')]
+        [...document.querySelectorAll('.readex-outline-item')]
           .find((item) => item.textContent === 'Heading title').click()`
       );
       await delay(300);
@@ -2248,7 +2248,7 @@ async function main() {
       button: 'left', buttons: 0, clickCount: 1,
     });
     const headingClick = await evaluate(client,
-      `window.paperReaderMarkdownPerformance?.selectionFrom`
+      `window.readexMarkdownPerformance?.selectionFrom`
     );
     const headingStart = documentContent.indexOf('Heading title');
     assert.ok(
@@ -2320,7 +2320,7 @@ async function main() {
         titleRange.setStart(node, start);
         titleRange.setEnd(node, start + 'Heading title'.length);
         const titleRect = titleRange.getBoundingClientRect();
-        const message = window.__paperReaderMessages
+        const message = window.__readexMessages
           .filter((item) => item.type === 'addSelectionToNotes').at(-1);
         return {
           selectedText: message?.content?.selectedText,
@@ -2343,14 +2343,14 @@ async function main() {
           .find((item) => item.textContent.includes('Heading title'));
         return {
           painted: line ? line.textContent : null,
-          source: window.paperReaderMarkdownPerformance.documentText,
+          source: window.readexMarkdownPerformance.documentText,
           headingClass: line ? line.className : null,
         };
       })()`
     );
     assert.ok(marker.painted && !marker.painted.includes('#'),
       `The heading marker must not be painted: ${JSON.stringify(marker)}`);
-    assert.ok(marker.headingClass && marker.headingClass.includes('paper-reader-cm-heading-'),
+    assert.ok(marker.headingClass && marker.headingClass.includes('readex-cm-heading-'),
       `The heading line must keep its heading styling: ${JSON.stringify(marker)}`);
     assert.ok(marker.source.includes('Heading title') &&
       /^#{1,6} Heading title$/m.test(marker.source),
@@ -2386,6 +2386,41 @@ async function main() {
       })}},'*')`
     );
     await delay(250);
+
+    // Note anchors are real buttons rendered inside CodeMirror widgets. The editor's click capture
+    // once swallowed their clicks (moving the caret instead), so the note never opened.
+    const noteFixture = 'Note target text here.\n';
+    await evaluate(client, `window.postMessage({type:'update',content:${JSON.stringify(noteFixture)}},'*')`);
+    await delay(300);
+    await evaluate(client,
+      `window.postMessage({type:'markdownAnnotations',content:${JSON.stringify([{ id: 7, selectedText: 'target', textOffset: 5, prefixText: '', suffixText: '' }])}},'*')`);
+    await delay(300);
+    const noteAnchor = await evaluate(client, `(() => {
+      const anchor = document.querySelector('.readex-cm-note-anchor');
+      if (!anchor) return null;
+      const rect = anchor.getBoundingClientRect();
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    })()`);
+    assert.ok(noteAnchor, 'The markdown note anchor did not render');
+    await client.send("Input.dispatchMouseEvent", { type: "mousePressed", ...noteAnchor,
+      button: "left", buttons: 1, clickCount: 1 });
+    await client.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...noteAnchor,
+      button: "left", buttons: 0, clickCount: 1 });
+    await delay(250);
+    const openedNotes = await evaluate(client, `(() => {
+      const message = window.__readexMessages
+        .filter((item) => item.type === 'openMarkdownAnnotationNote').at(-1);
+      return {
+        content: message?.content,
+        selection: window.readexMarkdownPerformance.selectionFrom,
+      };
+    })()`);
+    assert.deepStrictEqual(openedNotes.content, [7],
+      `Clicking a note anchor must request opening its note: ${JSON.stringify(openedNotes)}`);
+    await evaluate(client, `window.postMessage({type:'markdownAnnotations',content:[]},'*')`);
+    await evaluate(client, `window.postMessage({type:'update',content:${JSON.stringify('Intro paragraph.\n\n')}},'*')`);
+    await delay(220);
+
     const applyHeadingShortcut = async (level) => {
       await evaluate(
         client,
@@ -2435,7 +2470,7 @@ async function main() {
       await client.send("Input.insertText", { text: `Level ${level}` });
       const content = await evaluate(
         client,
-        `window.paperReaderMarkdownPerformance?.documentText`
+        `window.readexMarkdownPerformance?.documentText`
       );
       assert.ok(
         content.includes(`${'#'.repeat(level)} Level ${level}`),
@@ -2569,9 +2604,9 @@ async function main() {
       `(() => {
         return {
           lineCount: document.querySelectorAll('.cm-line').length,
-          content: window.paperReaderMarkdownPerformance?.documentText,
-          selectionFrom: window.paperReaderMarkdownPerformance?.selectionFrom,
-          selectionTo: window.paperReaderMarkdownPerformance?.selectionTo,
+          content: window.readexMarkdownPerformance?.documentText,
+          selectionFrom: window.readexMarkdownPerformance?.selectionFrom,
+          selectionTo: window.readexMarkdownPerformance?.selectionTo,
         };
       })()`
     );
@@ -2588,8 +2623,8 @@ async function main() {
           .find((item) => item.textContent.includes('Typed heading'));
         return {
           text: line?.textContent,
-          sourceVisible: line?.querySelector('.paper-reader-cm-heading-marker')
-            ? getComputedStyle(line.querySelector('.paper-reader-cm-heading-marker')).color !== 'rgba(0, 0, 0, 0)'
+          sourceVisible: line?.querySelector('.readex-cm-heading-marker')
+            ? getComputedStyle(line.querySelector('.readex-cm-heading-marker')).color !== 'rgba(0, 0, 0, 0)'
             : line?.textContent.startsWith('## '),
           textDecoration: line
             ? getComputedStyle(line).textDecorationLine
@@ -2650,9 +2685,9 @@ async function main() {
     const boldPreview = await evaluate(
       client,
       `({
-        content: window.paperReaderMarkdownPerformance?.documentText,
+        content: window.readexMarkdownPerformance?.documentText,
         html: document.querySelector('.cm-line')?.innerHTML,
-        hiddenMarkers: [...document.querySelectorAll('.cm-line .paper-reader-cm-mark-hidden')]
+        hiddenMarkers: [...document.querySelectorAll('.cm-line .readex-cm-mark-hidden')]
           .map((node) => node.textContent)
           .join(''),
         strongTextWeight: (() => {
@@ -2715,20 +2750,20 @@ async function main() {
     });
     await delay(40);
     const selectedBeforeBold = await evaluate(client, `({
-      from: window.paperReaderMarkdownPerformance?.selectionFrom,
-      to: window.paperReaderMarkdownPerformance?.selectionTo,
-      text: window.paperReaderMarkdownPerformance?.selectionText,
+      from: window.readexMarkdownPerformance?.selectionFrom,
+      to: window.readexMarkdownPerformance?.selectionTo,
+      text: window.readexMarkdownPerformance?.selectionText,
     })`);
     assert.ok(selectedBeforeBold.to > selectedBeforeBold.from,
       `Toolbar bold test did not create a selection: ${JSON.stringify(selectedBeforeBold)}`);
     await clickElement(client, '[data-command="bold"]');
     await delay(140);
     const toolbarBoldState = await evaluate(client, `(() => ({
-      content: window.paperReaderMarkdownPerformance?.documentText,
+      content: window.readexMarkdownPerformance?.documentText,
       html: document.querySelector('.cm-line')?.innerHTML,
       visibleStars: [...document.querySelectorAll('.cm-line *')]
         .filter((node) => node.textContent === '**' &&
-          !node.closest('.paper-reader-cm-mark-hidden'))
+          !node.closest('.readex-cm-mark-hidden'))
         .map((node) => node.textContent),
     }))()`);
     assert.strictEqual(toolbarBoldState.content, '**selected text**');
@@ -2742,19 +2777,19 @@ async function main() {
     await delay(140);
     const existingBoldState = await evaluate(client, `(() => {
       const line = document.querySelector('.cm-line');
-      const markerNodes = [...line.querySelectorAll('.paper-reader-cm-mark-hidden')]
+      const markerNodes = [...line.querySelectorAll('.readex-cm-mark-hidden')]
         .filter((node) => node.textContent.includes('*'));
       const visibleStars = [...line.querySelectorAll('.cm-content *, .cm-line')]
         .filter((node) => node.textContent === '**' &&
-          !node.closest('.paper-reader-cm-mark-hidden') &&
+          !node.closest('.readex-cm-mark-hidden') &&
           getComputedStyle(node).color !== 'rgba(0, 0, 0, 0)' &&
           getComputedStyle(node).color !== 'transparent')
         .map((node) => ({ text: node.textContent, tag: node.tagName, className: node.className,
           color: getComputedStyle(node).color }));
-      const hiddenMarkerColors = [...line.querySelectorAll('.paper-reader-cm-mark-hidden *')]
+      const hiddenMarkerColors = [...line.querySelectorAll('.readex-cm-mark-hidden *')]
         .filter((node) => node.textContent === '**')
         .map((node) => getComputedStyle(node).color);
-      const hiddenMarkerWidths = [...line.querySelectorAll('.paper-reader-cm-mark-hidden')]
+      const hiddenMarkerWidths = [...line.querySelectorAll('.readex-cm-mark-hidden')]
         .map((node) => node.getBoundingClientRect().width);
       return {
         text: line?.textContent,
@@ -2829,13 +2864,13 @@ async function main() {
     };
     for (let index = 0; index < 'Heading'.length; index += 1) await pressBackspace();
     assert.strictEqual(
-      await evaluate(client, 'window.paperReaderMarkdownPerformance?.documentText'),
+      await evaluate(client, 'window.readexMarkdownPerformance?.documentText'),
       '## ',
       'Deleting heading text should leave an empty heading before the final Backspace'
     );
     await pressBackspace();
     assert.strictEqual(
-      await evaluate(client, 'window.paperReaderMarkdownPerformance?.documentText'),
+      await evaluate(client, 'window.readexMarkdownPerformance?.documentText'),
       '',
       'Backspace on an empty heading should clear its marker instead of exposing a bare #'
     );
@@ -2850,9 +2885,9 @@ async function main() {
     const previewBlockState = await evaluate(
       client,
       `({
-        displayMath: document.querySelectorAll('.paper-reader-cm-math').length,
-        inlineCode: document.querySelectorAll('.paper-reader-cm-inline-code-source').length,
-        codeBlock: document.querySelectorAll('.paper-reader-cm-code-block').length,
+        displayMath: document.querySelectorAll('.readex-cm-math').length,
+        inlineCode: document.querySelectorAll('.readex-cm-inline-code-source').length,
+        codeBlock: document.querySelectorAll('.readex-cm-code-block').length,
       })`
     );
     assert.deepStrictEqual(previewBlockState, {
@@ -2860,15 +2895,15 @@ async function main() {
       inlineCode: 1,
       codeBlock: 1,
     });
-    await clickElement(client, '.paper-reader-cm-math');
+    await clickElement(client, '.readex-cm-math');
     await delay(80);
     const mathSourceState = await evaluate(
       client,
       `({
         content: document.querySelector('.cm-content')?.textContent,
         lines: [...document.querySelectorAll('.cm-line')].map((line) => line.textContent),
-        selectionFrom: window.paperReaderMarkdownPerformance?.selectionFrom,
-        selectionTo: window.paperReaderMarkdownPerformance?.selectionTo,
+        selectionFrom: window.readexMarkdownPerformance?.selectionFrom,
+        selectionTo: window.readexMarkdownPerformance?.selectionTo,
       })`
     );
     assert.ok(
@@ -2884,7 +2919,7 @@ async function main() {
     await client.send("Input.insertText", { text: 'z' });
     const mathEdited = await evaluate(
       client,
-      `window.paperReaderMarkdownPerformance?.documentText`
+      `window.readexMarkdownPerformance?.documentText`
     );
     assert.ok(
       mathEdited.includes('$$\n') && mathEdited.includes('z') && mathEdited.includes('\n$$'),
@@ -2904,10 +2939,10 @@ async function main() {
       client,
       `({
         content: document.querySelector('.cm-content')?.textContent,
-        documentText: window.paperReaderMarkdownPerformance?.documentText,
-        renderedMath: document.querySelectorAll('.paper-reader-cm-math').length,
-        selectionFrom: window.paperReaderMarkdownPerformance?.selectionFrom,
-        selectionTo: window.paperReaderMarkdownPerformance?.selectionTo,
+        documentText: window.readexMarkdownPerformance?.documentText,
+        renderedMath: document.querySelectorAll('.readex-cm-math').length,
+        selectionFrom: window.readexMarkdownPerformance?.selectionFrom,
+        selectionTo: window.readexMarkdownPerformance?.selectionTo,
       })`
     );
     assert.ok(
@@ -2932,13 +2967,13 @@ async function main() {
       )}},'*')`
     );
     await delay(140);
-    await clickElement(client, '.paper-reader-cm-math');
+    await clickElement(client, '.readex-cm-math');
     const movedFormulaState = await evaluate(
       client,
       `({
         content: [...document.querySelectorAll('.cm-line')].map((line) => line.textContent).join('\\n'),
-        selectionFrom: window.paperReaderMarkdownPerformance?.selectionFrom,
-        selectionTo: window.paperReaderMarkdownPerformance?.selectionTo,
+        selectionFrom: window.readexMarkdownPerformance?.selectionFrom,
+        selectionTo: window.readexMarkdownPerformance?.selectionTo,
       })`
     );
     assert.ok(movedFormulaState.content.includes('$$\nx+y\n$$'));
@@ -2998,7 +3033,7 @@ async function main() {
       rapidDeletePositions.push(
         await evaluate(
           client,
-          `window.paperReaderMarkdownPerformance?.selectionFrom`
+          `window.readexMarkdownPerformance?.selectionFrom`
         )
       );
     }
@@ -3006,8 +3041,8 @@ async function main() {
       client,
       `({
         content: [...document.querySelectorAll('.cm-line')].map((line) => line.textContent).join('\\n'),
-        selectionFrom: window.paperReaderMarkdownPerformance?.selectionFrom,
-        selectionTo: window.paperReaderMarkdownPerformance?.selectionTo,
+        selectionFrom: window.readexMarkdownPerformance?.selectionFrom,
+        selectionTo: window.readexMarkdownPerformance?.selectionTo,
       })`
     );
     assert.ok(
@@ -3039,14 +3074,14 @@ async function main() {
     );
     const insertedTableSource = await evaluate(
       client,
-      `window.paperReaderMarkdownPerformance?.documentText`
+      `window.readexMarkdownPerformance?.documentText`
     );
     assert.ok(insertedTableSource.includes('| Column 1 | Column 2 | Column 3 |'));
     assert.ok(!insertedTableSource.includes('Value'),
       `Inserted table cells must start empty: ${insertedTableSource}`);
     assert.strictEqual((insertedTableSource.match(/\n\|  \|  \|  \|/g) || []).length, 4);
     assert.strictEqual(
-      await evaluate(client, `document.querySelectorAll('.paper-reader-cm-table').length`),
+      await evaluate(client, `document.querySelectorAll('.readex-cm-table').length`),
       1,
       'An inserted table must render as a table right after insertion'
     );
@@ -3056,12 +3091,12 @@ async function main() {
     // never collapse the table back into Markdown source.
     await delay(60);
     const tableCells = await evaluate(client, `(() => {
-      const cells = document.querySelectorAll('.paper-reader-cm-table .paper-reader-cm-cell');
+      const cells = document.querySelectorAll('.readex-cm-table .readex-cm-cell');
       return [...cells].map((cell) => cell.textContent);
     })()`);
     assert.strictEqual(tableCells.length, 15, JSON.stringify(tableCells));
     const bodyCellPoint = await evaluate(client, `(() => {
-      const cell = document.querySelector('.paper-reader-cm-table tbody tr:nth-child(2) td:last-child .paper-reader-cm-cell');
+      const cell = document.querySelector('.readex-cm-table tbody tr:nth-child(2) td:last-child .readex-cm-cell');
       const rect = cell.getBoundingClientRect();
       return { x: rect.right - 12, y: rect.top + rect.height / 2 };
     })()`);
@@ -3075,11 +3110,11 @@ async function main() {
     });
     await delay(60);
     const clickedCell = await evaluate(client, `({
-      activeInsideCell: !!document.activeElement?.closest?.('.paper-reader-cm-cell'),
+      activeInsideCell: !!document.activeElement?.closest?.('.readex-cm-cell'),
       activeText: document.activeElement?.textContent,
-      tables: document.querySelectorAll('.paper-reader-cm-table').length,
-      editingBlock: window.paperReaderMarkdownPerformance?.editingBlock,
-      selectedRow: window.paperReaderMarkdownPerformance?.lastWidgetActivation?.tableCell || null,
+      tables: document.querySelectorAll('.readex-cm-table').length,
+      editingBlock: window.readexMarkdownPerformance?.editingBlock,
+      selectedRow: window.readexMarkdownPerformance?.lastWidgetActivation?.tableCell || null,
       caretOffset: (() => {
         const selection = window.getSelection();
         return selection && selection.anchorNode ? selection.anchorOffset : null;
@@ -3095,8 +3130,8 @@ async function main() {
     assert.strictEqual(clickedCell.activeText, '',
       `Inserted table cells must start empty: ${JSON.stringify(clickedCell)}`);
     const headerStyle = await evaluate(client, `(() => {
-      const th = document.querySelector('.paper-reader-cm-table thead th');
-      const cell = th.querySelector('.paper-reader-cm-cell');
+      const th = document.querySelector('.readex-cm-table thead th');
+      const cell = th.querySelector('.readex-cm-cell');
       return {
         fontWeight: getComputedStyle(cell).fontWeight,
         background: getComputedStyle(th).backgroundColor,
@@ -3111,7 +3146,7 @@ async function main() {
     await delay(600);
     await delay(120);
     await evaluate(client, `(() => {
-      const cell = document.querySelector('.paper-reader-cm-table tbody tr:nth-child(2) td:last-child .paper-reader-cm-cell');
+      const cell = document.querySelector('.readex-cm-table tbody tr:nth-child(2) td:last-child .readex-cm-cell');
       const rect = cell.getBoundingClientRect();
       window.__caretDragTarget = {
         startX: rect.left + 3,
@@ -3150,7 +3185,7 @@ async function main() {
     await delay(80);
     const draggedSelection = await evaluate(client, `(() => {
       const selection = window.getSelection();
-      const cell = document.querySelector('.paper-reader-cm-table tbody tr:nth-child(2) td:last-child .paper-reader-cm-cell');
+      const cell = document.querySelector('.readex-cm-table tbody tr:nth-child(2) td:last-child .readex-cm-cell');
       return {
         text: selection?.toString() || '',
         rangeCount: selection?.rangeCount ?? null,
@@ -3159,21 +3194,21 @@ async function main() {
         focusOffset: selection?.focusOffset ?? null,
         anchorClass: selection?.anchorNode?.parentElement?.className || null,
         insideCell: selection?.anchorNode ? cell.contains(selection.anchorNode) : false,
-        tables: document.querySelectorAll('.paper-reader-cm-table').length,
+        tables: document.querySelectorAll('.readex-cm-table').length,
       };
     })()`);
     assert.ok(draggedSelection.text.length > 0 && draggedSelection.insideCell,
-      `Selecting text inside a cell must work and stay in the cell: ${JSON.stringify({ draggedSelection, caretDrag, active: await evaluate(client, "(document.activeElement && document.activeElement.className) || null"), visible: await evaluate(client, 'window.paperReaderMarkdownPerformance.visibleTableControls') })}`);
+      `Selecting text inside a cell must work and stay in the cell: ${JSON.stringify({ draggedSelection, caretDrag, active: await evaluate(client, "(document.activeElement && document.activeElement.className) || null"), visible: await evaluate(client, 'window.readexMarkdownPerformance.visibleTableControls') })}`);
     assert.strictEqual(draggedSelection.tables, 1,
       `Dragging inside a cell must keep the table rendered: ${JSON.stringify(draggedSelection)}`);
 
     await client.send("Input.insertText", { text: "Z" });
     await delay(60);
     const midTyping = await evaluate(client, `({
-      tables: document.querySelectorAll('.paper-reader-cm-table').length,
-      activeInsideCell: !!document.activeElement?.closest?.('.paper-reader-cm-cell'),
+      tables: document.querySelectorAll('.readex-cm-table').length,
+      activeInsideCell: !!document.activeElement?.closest?.('.readex-cm-cell'),
       cellText: document.activeElement?.textContent,
-      dirty: window.paperReaderMarkdownPerformance?.tableSessionState?.dirty ?? null,
+      dirty: window.readexMarkdownPerformance?.tableSessionState?.dirty ?? null,
     })`);
     assert.strictEqual(midTyping.tables, 1,
       `Typing in a table cell must keep the table rendered: ${JSON.stringify(midTyping)}`);
@@ -3185,12 +3220,12 @@ async function main() {
     // The document catches up once typing settles, without the table view ever disappearing.
     await delay(600);
     const afterTyping = await evaluate(client, `({
-      tables: document.querySelectorAll('.paper-reader-cm-table').length,
-      commits: window.paperReaderMarkdownPerformance.tableCommits,
-      session: window.paperReaderMarkdownPerformance.tableSessionState,
-      cells: [...document.querySelectorAll('.paper-reader-cm-table .paper-reader-cm-cell')]
+      tables: document.querySelectorAll('.readex-cm-table').length,
+      commits: window.readexMarkdownPerformance.tableCommits,
+      session: window.readexMarkdownPerformance.tableSessionState,
+      cells: [...document.querySelectorAll('.readex-cm-table .readex-cm-cell')]
         .map((cell) => cell.textContent),
-      rows: window.paperReaderMarkdownPerformance.tableRows,
+      rows: window.readexMarkdownPerformance.tableRows,
     })`);
     assert.strictEqual(afterTyping.tables, 1,
       `Table disappeared after an in-place cell commit: ${JSON.stringify(afterTyping)}`);
@@ -3201,7 +3236,7 @@ async function main() {
 
     // Cell selection stays inside the cell and must not switch the table to source mode.
     const selectionState = await evaluate(client, `(() => {
-      const cell = document.querySelector('.paper-reader-cm-table tbody tr:nth-child(2) td:last-child .paper-reader-cm-cell');
+      const cell = document.querySelector('.readex-cm-table tbody tr:nth-child(2) td:last-child .readex-cm-cell');
       cell.focus();
       const selection = window.getSelection();
       const range = document.createRange();
@@ -3212,9 +3247,9 @@ async function main() {
     })()`);
     await delay(80);
     const afterSelection = await evaluate(client, `({
-      tables: document.querySelectorAll('.paper-reader-cm-table').length,
-      editingBlock: window.paperReaderMarkdownPerformance?.editingBlock,
-      activeInsideWidget: !!document.activeElement?.closest?.('.paper-reader-cm-table'),
+      tables: document.querySelectorAll('.readex-cm-table').length,
+      editingBlock: window.readexMarkdownPerformance?.editingBlock,
+      activeInsideWidget: !!document.activeElement?.closest?.('.readex-cm-table'),
     })`);
     assert.ok(selectionState.selected.length > 0,
       `Cell selection did not select cell text: ${JSON.stringify(selectionState)}`);
@@ -3225,11 +3260,11 @@ async function main() {
 
     // Boundary controls stay hidden until the pointer reaches a row or column boundary, and
     // a boundary may offer more than one action (delete plus insert).
-    await evaluate(client, 'window.paperReaderMarkdownPerformance.hideTableControls()');
+    await evaluate(client, 'window.readexMarkdownPerformance.hideTableControls()');
     await delay(60);
     const controlsHidden = await evaluate(client, `({
-      visible: window.paperReaderMarkdownPerformance.visibleTableControls,
-      total: document.querySelectorAll('.paper-reader-cm-table-control').length,
+      visible: window.readexMarkdownPerformance.visibleTableControls,
+      total: document.querySelectorAll('.readex-cm-table-control').length,
     })`);
     assert.deepStrictEqual(controlsHidden.visible, [],
       `Controls must start hidden: ${JSON.stringify(controlsHidden)}`);
@@ -3238,7 +3273,7 @@ async function main() {
     // Every control must have its own spot: two buttons sharing a cell is what made the row
     // pair look like one crowded block, and it also hides the add-column control entirely.
     const controlLayout = await evaluate(client, `(() => {
-      const rects = window.paperReaderMarkdownPerformance.tableControlRects;
+      const rects = window.readexMarkdownPerformance.tableControlRects;
       const unplaced = rects.filter((rect) => !rect.boundary);
       const overlaps = [];
       for (let i = 0; i < rects.length; i += 1) {
@@ -3260,7 +3295,7 @@ async function main() {
     // Each control must sit where its meaning says, and must be the one revealed there:
     // `×` on the row/column it removes, `+` on the junction towards the next one.
     const controlReach = await evaluate(client, `(() => {
-      const performance = window.paperReaderMarkdownPerformance;
+      const performance = window.readexMarkdownPerformance;
       const results = [];
       for (const point of performance.boundaryPoints()) {
         const resolved = performance.resolveTableControlAt(point.x, point.y) || [];
@@ -3282,17 +3317,17 @@ async function main() {
     // that button, not its neighbour. Rows and columns share this machinery, so one pass over
     // every control covers both. Rects are read fresh because the table can settle as we go.
     const controlIds = await evaluate(client,
-      'window.paperReaderMarkdownPerformance.tableControlRects.map((rect) => rect.id)');
+      'window.readexMarkdownPerformance.tableControlRects.map((rect) => rect.id)');
     const unreachable = [];
     for (const id of controlIds) {
       const [action, index] = id.split(':');
       const probe = await evaluate(client, `(() => {
-        const button = document.querySelector('.paper-reader-cm-table-control[data-table-action="${action}"][data-table-index="${index}"]');
+        const button = document.querySelector('.readex-cm-table-control[data-table-action="${action}"][data-table-index="${index}"]');
         if (!button) return null;
         const rect = button.getBoundingClientRect();
         const x = Math.round(rect.left + rect.width / 2);
         const y = Math.round(rect.top + rect.height / 2);
-        return { x, y, revealed: window.paperReaderMarkdownPerformance.resolveTableControlAt(x, y) || [] };
+        return { x, y, revealed: window.readexMarkdownPerformance.resolveTableControlAt(x, y) || [] };
       })()`);
       assert.ok(probe, `Control ${id} is not in the document`);
       if (!probe.revealed.includes(id)) unreachable.push({ id, ...probe });
@@ -3303,26 +3338,26 @@ async function main() {
     // The middle of a row belongs to that row's own delete control — never to a neighbour's,
     // which is what keeps "delete this row" unambiguous.
     const rowMiddle = await evaluate(client, `(() => {
-      const cell = document.querySelector('.paper-reader-cm-table tbody tr:nth-child(2) td:first-child .paper-reader-cm-cell');
+      const cell = document.querySelector('.readex-cm-table tbody tr:nth-child(2) td:first-child .readex-cm-cell');
       const rect = cell.getBoundingClientRect();
       return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
     })()`);
     await client.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: rowMiddle.x, y: rowMiddle.y });
     await delay(120);
     const controlsOnRow = await evaluate(client,
-      'window.paperReaderMarkdownPerformance.visibleTableControls');
+      'window.readexMarkdownPerformance.visibleTableControls');
     assert.ok(controlsOnRow.length === 0 || controlsOnRow.every((entry) => entry.indexOf('deleteRow:1') === 0),
       `The middle of a row must only offer that row's own control: ${JSON.stringify({ rowMiddle, controlsOnRow })}`);
 
     const nearEdge = await evaluate(client, `(() => {
-      const cell = document.querySelector('.paper-reader-cm-table tbody tr:nth-child(2) td:last-child .paper-reader-cm-cell');
+      const cell = document.querySelector('.readex-cm-table tbody tr:nth-child(2) td:last-child .readex-cm-cell');
       const cellRect = cell.getBoundingClientRect();
       return { x: cellRect.right - 6, y: cellRect.bottom - 2, cellBottom: cellRect.bottom };
     })()`);
     await client.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: nearEdge.x, y: nearEdge.y });
     await delay(120);
     const controlsOnEdge = await evaluate(client,
-      'window.paperReaderMarkdownPerformance.visibleTableControls');
+      'window.readexMarkdownPerformance.visibleTableControls');
     assert.ok(controlsOnEdge.length > 0,
       `Pointing at a row boundary must reveal its controls: ${JSON.stringify({ nearEdge, controlsOnEdge })}`);
     assert.ok(controlsOnEdge.every((entry) => entry.startsWith('insertRow') || entry.startsWith('appendRow')),
@@ -3330,14 +3365,14 @@ async function main() {
 
     // Click that revealed control with a real mouse event: the full user path must work.
     const visibleControlBox = await evaluate(client, `(() => {
-      const button = document.querySelector('.paper-reader-cm-table-control--visible');
+      const button = document.querySelector('.readex-cm-table-control--visible');
       if (!button) return null;
       const rect = button.getBoundingClientRect();
       return {
         action: button.dataset.tableAction,
         x: rect.left + rect.width / 2,
         y: rect.top + rect.height / 2,
-        rows: document.querySelectorAll('.paper-reader-cm-table tbody tr').length,
+        rows: document.querySelectorAll('.readex-cm-table tbody tr').length,
       };
     })()`);
     assert.ok(visibleControlBox, 'No visible edge control to click');
@@ -3348,7 +3383,7 @@ async function main() {
     });
     await delay(100);
     const clickTarget = await evaluate(client, `(() => {
-      const button = document.querySelector('.paper-reader-cm-table-control--visible');
+      const button = document.querySelector('.readex-cm-table-control--visible');
       if (!button) return { missing: true };
       const rect = button.getBoundingClientRect();
       const x = rect.left + rect.width / 2;
@@ -3357,7 +3392,7 @@ async function main() {
         action: button.dataset.tableAction,
         x, y,
         isTheButton: document.elementFromPoint(x, y) === button,
-        rows: window.paperReaderMarkdownPerformance.tableRows.length,
+        rows: window.readexMarkdownPerformance.tableRows.length,
       };
     })()`);
     assert.ok(clickTarget.isTheButton,
@@ -3365,12 +3400,12 @@ async function main() {
     // Synthetic press first: proves the activation binding itself, independent of CDP hit
     // testing. The table is restored afterwards, so the real-mouse path is still exercised.
     const syntheticPress = await evaluate(client, `(() => {
-      const button = document.querySelector('.paper-reader-cm-table-control--visible');
+      const button = document.querySelector('.readex-cm-table-control--visible');
       if (!button) return { missing: true };
       button.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }));
       return {
         action: button.dataset.tableAction,
-        lastControl: window.paperReaderMarkdownPerformance.lastTableControl,
+        lastControl: window.readexMarkdownPerformance.lastTableControl,
       };
     })()`);
     assert.ok(syntheticPress.lastControl,
@@ -3378,25 +3413,25 @@ async function main() {
     await delay(200);
     // Put the table back to a known row count after the synthetic press.
     await evaluate(client, `(() => {
-      const rows = window.paperReaderMarkdownPerformance.tableRows.length;
+      const rows = window.readexMarkdownPerformance.tableRows.length;
       const bodyRows = rows - 1;
-      if (bodyRows > 2) window.paperReaderMarkdownPerformance.runTableControl('deleteRow', 0);
+      if (bodyRows > 2) window.readexMarkdownPerformance.runTableControl('deleteRow', 0);
     })()`);
     await delay(200);
     // Re-reveal by hovering a row junction, then travel onto the revealed control the same way
     // a user does: the control must survive the last few pixels of the approach.
-    await evaluate(client, "window.paperReaderMarkdownPerformance.hideTableControls()");
+    await evaluate(client, "window.readexMarkdownPerformance.hideTableControls()");
     await mouseMove(client, 5, 5);
     await delay(60);
     const junction = await evaluate(client, `(() => {
-      const cell = document.querySelector('.paper-reader-cm-table tbody tr:first-child .paper-reader-cm-cell');
+      const cell = document.querySelector('.readex-cm-table tbody tr:first-child .readex-cm-cell');
       const rect = cell.getBoundingClientRect();
       return { x: Math.round(rect.left + rect.width / 2), y: Math.round(rect.bottom) };
     })()`);
     await mouseMove(client, junction.x, junction.y);
     await delay(220);
     const revealedAgain = await evaluate(client, `(() => {
-      const button = document.querySelector('.paper-reader-cm-table-control--visible');
+      const button = document.querySelector('.readex-cm-table-control--visible');
       if (!button) return { missing: true };
       const rect = button.getBoundingClientRect();
       return { action: button.dataset.tableAction, x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
@@ -3405,12 +3440,12 @@ async function main() {
       `Hovering a row junction must reveal its control: ${JSON.stringify({
         junction,
         revealedAgain,
-        resolved: await evaluate(client, `window.paperReaderMarkdownPerformance.resolveTableControlAt(${junction.x}, ${junction.y})`),
+        resolved: await evaluate(client, `window.readexMarkdownPerformance.resolveTableControlAt(${junction.x}, ${junction.y})`),
       })}`);
     await mouseMove(client, revealedAgain.x, revealedAgain.y);
     await delay(200);
     const realTarget = await evaluate(client, `(() => {
-      const button = document.querySelector('.paper-reader-cm-table-control--visible');
+      const button = document.querySelector('.readex-cm-table-control--visible');
       if (!button) return { missing: true };
       const rect = button.getBoundingClientRect();
       const x = rect.left + rect.width / 2;
@@ -3419,7 +3454,7 @@ async function main() {
     })()`);
     assert.strictEqual(realTarget.hitTest, true,
       `The re-revealed control is not hit-testable: ${JSON.stringify({ junction, revealedAgain, realTarget })}`);
-    const rowsBeforeRealClick = await evaluate(client, 'window.paperReaderMarkdownPerformance.tableRows.length');
+    const rowsBeforeRealClick = await evaluate(client, 'window.readexMarkdownPerformance.tableRows.length');
     await client.send('Input.dispatchMouseEvent', {
       type: 'mousePressed', x: realTarget.x, y: realTarget.y,
       button: 'left', buttons: 1, clickCount: 1,
@@ -3430,9 +3465,9 @@ async function main() {
     });
     await delay(250);
     const afterControlClick = await evaluate(client, `({
-      tables: document.querySelectorAll('.paper-reader-cm-table').length,
-      rows: window.paperReaderMarkdownPerformance.tableRows.length,
-      lastControl: window.paperReaderMarkdownPerformance.lastTableControl,
+      tables: document.querySelectorAll('.readex-cm-table').length,
+      rows: window.readexMarkdownPerformance.tableRows.length,
+      lastControl: window.readexMarkdownPerformance.lastTableControl,
     })`);
     assert.strictEqual(afterControlClick.tables, 1,
       `Clicking an edge control must keep the table rendered: ${JSON.stringify(afterControlClick)}`);
@@ -3445,31 +3480,31 @@ async function main() {
       `The edge control did not change the table model as expected: ${JSON.stringify({ realTarget, rowsBeforeRealClick, afterControlClick })}`);
 
     await evaluate(client, `(() => {
-      window.paperReaderMarkdownPerformance.hideTableControls();
+      window.readexMarkdownPerformance.hideTableControls();
     })()`);
     await delay(60);
     assert.deepStrictEqual(
-      await evaluate(client, 'window.paperReaderMarkdownPerformance.visibleTableControls'),
+      await evaluate(client, 'window.readexMarkdownPerformance.visibleTableControls'),
       [],
       'Leaving the table must hide the boundary controls');
 
     // External row/column controls: insert and delete without losing the table view.
     const controlState = await evaluate(client, `(() => {
-      const before = window.paperReaderMarkdownPerformance.tableRows;
-      const direct = window.paperReaderMarkdownPerformance.runTableControl('appendRow', 0);
+      const before = window.readexMarkdownPerformance.tableRows;
+      const direct = window.readexMarkdownPerformance.runTableControl('appendRow', 0);
       return {
         beforeRows: before.length,
         direct,
-        controls: window.paperReaderMarkdownPerformance.tableControls,
-        error: window.paperReaderMarkdownPerformance.lastTableControlError || null,
+        controls: window.readexMarkdownPerformance.tableControls,
+        error: window.readexMarkdownPerformance.lastTableControlError || null,
       };
     })()`);
     await delay(120);
     const afterInsertRow = await evaluate(client, `({
-      tables: document.querySelectorAll('.paper-reader-cm-table').length,
-      rows: window.paperReaderMarkdownPerformance.tableRows.length,
-      controls: window.paperReaderMarkdownPerformance.tableControlCount,
-      source: window.paperReaderMarkdownPerformance.documentText,
+      tables: document.querySelectorAll('.readex-cm-table').length,
+      rows: window.readexMarkdownPerformance.tableRows.length,
+      controls: window.readexMarkdownPerformance.tableControlCount,
+      source: window.readexMarkdownPerformance.documentText,
     })`);
     assert.strictEqual(afterInsertRow.tables, 1,
       `Table disappeared after inserting a row: ${JSON.stringify(afterInsertRow)}`);
@@ -3477,16 +3512,16 @@ async function main() {
       `Inserting a row did not update the model: ${JSON.stringify({ controlState, afterInsertRow })}`);
 
     const columnState = await evaluate(client, `(() => {
-      const before = window.paperReaderMarkdownPerformance.tableRows[0].length;
-      const direct = window.paperReaderMarkdownPerformance.runTableControl('appendColumn', 0);
-      return { beforeColumns: before, direct, error: window.paperReaderMarkdownPerformance.lastTableControlError || null };
+      const before = window.readexMarkdownPerformance.tableRows[0].length;
+      const direct = window.readexMarkdownPerformance.runTableControl('appendColumn', 0);
+      return { beforeColumns: before, direct, error: window.readexMarkdownPerformance.lastTableControlError || null };
     })()`);
     await delay(120);
     const afterInsertColumn = await evaluate(client, `({
-      tables: document.querySelectorAll('.paper-reader-cm-table').length,
-      columns: window.paperReaderMarkdownPerformance.tableRows[0].length,
-      headersRendered: document.querySelectorAll('.paper-reader-cm-table thead th').length,
-      divider: window.paperReaderMarkdownPerformance.documentText.split('\\n').find((line) => /^\\|\\s*:?-{3,}/.test(line)) || '',
+      tables: document.querySelectorAll('.readex-cm-table').length,
+      columns: window.readexMarkdownPerformance.tableRows[0].length,
+      headersRendered: document.querySelectorAll('.readex-cm-table thead th').length,
+      divider: window.readexMarkdownPerformance.documentText.split('\\n').find((line) => /^\\|\\s*:?-{3,}/.test(line)) || '',
     })`);
     assert.strictEqual(afterInsertColumn.tables, 1,
       `Table disappeared after inserting a column: ${JSON.stringify(afterInsertColumn)}`);
@@ -3496,15 +3531,15 @@ async function main() {
       `Rendered header count drifted from the model: ${JSON.stringify(afterInsertColumn)}`);
 
     const deleteState = await evaluate(client, `(() => {
-      const beforeRows = window.paperReaderMarkdownPerformance.tableRows.length;
-      const direct = window.paperReaderMarkdownPerformance.runTableControl('deleteRow', 0);
-      return { beforeRows, direct, error: window.paperReaderMarkdownPerformance.lastTableControlError || null };
+      const beforeRows = window.readexMarkdownPerformance.tableRows.length;
+      const direct = window.readexMarkdownPerformance.runTableControl('deleteRow', 0);
+      return { beforeRows, direct, error: window.readexMarkdownPerformance.lastTableControlError || null };
     })()`);
     await delay(150);
     const afterDeleteRow = await evaluate(client, `({
-      tables: document.querySelectorAll('.paper-reader-cm-table').length,
-      rows: window.paperReaderMarkdownPerformance.tableRows.length,
-      editingBlock: window.paperReaderMarkdownPerformance?.editingBlock,
+      tables: document.querySelectorAll('.readex-cm-table').length,
+      rows: window.readexMarkdownPerformance.tableRows.length,
+      editingBlock: window.readexMarkdownPerformance?.editingBlock,
     })`);
     assert.strictEqual(afterDeleteRow.tables, 1,
       `Table disappeared after deleting a row: ${JSON.stringify(afterDeleteRow)}`);
@@ -3512,19 +3547,19 @@ async function main() {
       `Deleting a row did not update the model: ${JSON.stringify({ deleteState, afterDeleteRow })}`);
 
     const beforeDeleteColumn = await evaluate(client,
-      `window.paperReaderMarkdownPerformance.tableRows[0].length`);
+      `window.readexMarkdownPerformance.tableRows[0].length`);
     await evaluate(client, `(() => {
-      window.__tableBuildsBeforeDelete = window.paperReaderMarkdownPerformance.tableBuilds;
-      window.__deleteColumnResult = window.paperReaderMarkdownPerformance.runTableControl('deleteColumn', 0);
+      window.__tableBuildsBeforeDelete = window.readexMarkdownPerformance.tableBuilds;
+      window.__deleteColumnResult = window.readexMarkdownPerformance.runTableControl('deleteColumn', 0);
     })()`);
     await delay(150);
     const afterDeleteColumn = await evaluate(client, `({
-      tables: document.querySelectorAll('.paper-reader-cm-table').length,
-      columns: window.paperReaderMarkdownPerformance.tableRows[0].length,
-      headersRendered: document.querySelectorAll('.paper-reader-cm-table thead th').length,
-      session: window.paperReaderMarkdownPerformance.tableSessionState,
-      buildReuses: window.paperReaderMarkdownPerformance.tableDomReuses,
-      buildsForThisEdit: window.paperReaderMarkdownPerformance.tableBuilds - window.__tableBuildsBeforeDelete,
+      tables: document.querySelectorAll('.readex-cm-table').length,
+      columns: window.readexMarkdownPerformance.tableRows[0].length,
+      headersRendered: document.querySelectorAll('.readex-cm-table thead th').length,
+      session: window.readexMarkdownPerformance.tableSessionState,
+      buildReuses: window.readexMarkdownPerformance.tableDomReuses,
+      buildsForThisEdit: window.readexMarkdownPerformance.tableBuilds - window.__tableBuildsBeforeDelete,
     })`);
     assert.strictEqual(afterDeleteColumn.tables, 1,
       `Table disappeared after deleting a column: ${JSON.stringify(afterDeleteColumn)}`);
@@ -3537,23 +3572,23 @@ async function main() {
 
     // Explicit escape hatch still reaches Markdown source.
     const sourceEntry = await evaluate(client, `({
-      blockForSelection: window.paperReaderMarkdownPerformance.tableBlockForSelectionNow(),
-      returned: window.paperReaderMarkdownPerformance.editTableSource(),
+      blockForSelection: window.readexMarkdownPerformance.tableBlockForSelectionNow(),
+      returned: window.readexMarkdownPerformance.editTableSource(),
     })`);
     await delay(120);
     const sourceMode = await evaluate(client, `({
-      editingBlock: window.paperReaderMarkdownPerformance?.editingBlock,
-      tables: document.querySelectorAll('.paper-reader-cm-table').length,
-      version: window.paperReaderMarkdownVersion,
-      selection: [window.paperReaderMarkdownPerformance.selectionFrom, window.paperReaderMarkdownPerformance.selectionTo],
-      blocks: window.paperReaderMarkdownPerformance.documentBlocks,
+      editingBlock: window.readexMarkdownPerformance?.editingBlock,
+      tables: document.querySelectorAll('.readex-cm-table').length,
+      version: window.readexMarkdownVersion,
+      selection: [window.readexMarkdownPerformance.selectionFrom, window.readexMarkdownPerformance.selectionTo],
+      blocks: window.readexMarkdownPerformance.documentBlocks,
       sourceEntry: ${JSON.stringify(sourceEntry)},
     })`);
     assert.ok(sourceMode.editingBlock,
       `The explicit table source command did not enter source mode: ${JSON.stringify(sourceMode)}`);
     assert.strictEqual(sourceMode.tables, 0,
       `Table source mode should show Markdown source: ${JSON.stringify(sourceMode)}`);
-    await evaluate(client, `window.paperReaderMarkdownPerformance.resetEditingBlock()`);
+    await evaluate(client, `window.readexMarkdownPerformance.resetEditingBlock()`);
     await delay(120);
 
     // Inline marks in a table cell. A cell renders emphasis, inline code and inline math at rest,
@@ -3570,26 +3605,26 @@ async function main() {
     ].join('\n'))}},'*')`);
     await delay(400);
     const inlineRender = await evaluate(client, `(() => {
-      const cells = [...document.querySelectorAll('.paper-reader-cm-table .paper-reader-cm-cell')];
-      const proseMath = [...document.querySelectorAll('.cm-line .paper-reader-cm-inline-math')];
+      const cells = [...document.querySelectorAll('.readex-cm-table .readex-cm-cell')];
+      const proseMath = [...document.querySelectorAll('.cm-line .readex-cm-inline-math')];
       const bold = cells.find((cell) => cell.querySelector('strong'));
       const plain = cells.find((cell) => cell.dataset.cellMode === 'plain');
       return {
-        tables: document.querySelectorAll('.paper-reader-cm-table').length,
+        tables: document.querySelectorAll('.readex-cm-table').length,
         proseMath: proseMath.length,
         proseMathText: proseMath.map((node) => node.textContent),
         renderedCells: cells.filter((cell) => cell.dataset.cellMode === 'rendered').length,
         boldText: bold ? bold.textContent : null,
         boldEditable: bold ? bold.getAttribute('contenteditable') : null,
         boldHasSource: bold ? bold.dataset.source : null,
-        mathCells: cells.filter((cell) => cell.querySelector('.paper-reader-cm-cell-math .katex')).length,
+        mathCells: cells.filter((cell) => cell.querySelector('.readex-cm-cell-math .katex')).length,
         // A formula written inside emphasis has to render too: bold math is a common MinerU shape,
         // and emphasis used to keep its inner text literal.
         boldMathCells: cells.filter((cell) => cell.querySelector('strong .katex, em .katex')).length,
         codeCells: cells.filter((cell) => cell.querySelector('code')).length,
         emCells: cells.filter((cell) => cell.querySelector('em')).length,
         plainEditable: plain ? plain.getAttribute('contenteditable') : null,
-        documentText: window.paperReaderMarkdownPerformance.documentText,
+        documentText: window.readexMarkdownPerformance.documentText,
       };
     })()`);
     assert.strictEqual(inlineRender.tables, 1,
@@ -3618,8 +3653,8 @@ async function main() {
 
     // Pressing a rendered cell switches it to source, with the caret at the pressed character.
     const boldSpot = await evaluate(client, `(() => {
-      const strong = document.querySelector('.paper-reader-cm-table .paper-reader-cm-cell strong');
-      const cell = strong.closest('.paper-reader-cm-cell');
+      const strong = document.querySelector('.readex-cm-table .readex-cm-cell strong');
+      const cell = strong.closest('.readex-cm-cell');
       const strongRect = strong.getBoundingClientRect();
       const rect = cell.getBoundingClientRect();
       return {
@@ -3631,9 +3666,9 @@ async function main() {
     await clickPoint(client, boldSpot);
     await delay(200);
     const boldSource = await evaluate(client, `(() => {
-      const cell = document.activeElement?.closest?.('.paper-reader-cm-cell');
+      const cell = document.activeElement?.closest?.('.readex-cm-cell');
       return {
-        tables: document.querySelectorAll('.paper-reader-cm-table').length,
+        tables: document.querySelectorAll('.readex-cm-table').length,
         mode: cell?.dataset.cellMode ?? null,
         editable: cell?.getAttribute('contenteditable') ?? null,
         text: cell?.textContent ?? null,
@@ -3653,13 +3688,13 @@ async function main() {
     await client.send('Input.insertText', { text: 'Z' });
     await delay(700);
     const boldEdited = await evaluate(client, `(() => {
-      const cell = document.querySelector('.paper-reader-cm-table .paper-reader-cm-cell strong')
-        ?.closest('.paper-reader-cm-cell') || document.querySelector('.paper-reader-cm-table .paper-reader-cm-cell');
+      const cell = document.querySelector('.readex-cm-table .readex-cm-cell strong')
+        ?.closest('.readex-cm-cell') || document.querySelector('.readex-cm-table .readex-cm-cell');
       return {
-        tables: document.querySelectorAll('.paper-reader-cm-table').length,
-        commits: window.paperReaderMarkdownPerformance.tableCommits,
-        documentText: window.paperReaderMarkdownPerformance.documentText,
-        cells: [...document.querySelectorAll('.paper-reader-cm-table .paper-reader-cm-cell')]
+        tables: document.querySelectorAll('.readex-cm-table').length,
+        commits: window.readexMarkdownPerformance.tableCommits,
+        documentText: window.readexMarkdownPerformance.documentText,
+        cells: [...document.querySelectorAll('.readex-cm-table .readex-cm-cell')]
           .map((entry) => entry.textContent),
         boldText: cell?.querySelector('strong')?.textContent ?? null,
         mode: cell?.dataset.cellMode ?? null,
@@ -3674,8 +3709,8 @@ async function main() {
 
     // Pressing a rendered formula maps to its ends, never into the rendered markup.
     const mathSpot = await evaluate(client, `(() => {
-      const math = document.querySelector('.paper-reader-cm-table .paper-reader-cm-cell-math');
-      const cell = math.closest('.paper-reader-cm-cell');
+      const math = document.querySelector('.readex-cm-table .readex-cm-cell-math');
+      const cell = math.closest('.readex-cm-cell');
       const mathRect = math.getBoundingClientRect();
       const rect = cell.getBoundingClientRect();
       return {
@@ -3686,13 +3721,13 @@ async function main() {
     await clickPoint(client, mathSpot);
     await delay(200);
     const mathSource = await evaluate(client, `(() => {
-      const cell = document.activeElement?.closest?.('.paper-reader-cm-cell');
+      const cell = document.activeElement?.closest?.('.readex-cm-cell');
       return {
         mode: cell?.dataset.cellMode ?? null,
         text: cell?.textContent ?? null,
         offset: window.getSelection()?.anchorOffset ?? null,
         length: cell?.textContent?.length ?? null,
-        tables: document.querySelectorAll('.paper-reader-cm-table').length,
+        tables: document.querySelectorAll('.readex-cm-table').length,
       };
     })()`);
     assert.strictEqual(mathSource.tables, 1,
@@ -3706,10 +3741,10 @@ async function main() {
     await evaluate(client, `document.activeElement?.blur()`);
     await delay(250);
     const mathSettled = await evaluate(client, `(() => {
-      const cells = [...document.querySelectorAll('.paper-reader-cm-table .paper-reader-cm-cell')];
+      const cells = [...document.querySelectorAll('.readex-cm-table .readex-cm-cell')];
       const mathCell = cells.find((cell) => cell.dataset.source === '\\\\(\\\\Xi_\\\\rho\\\\)');
       return {
-        tables: document.querySelectorAll('.paper-reader-cm-table').length,
+        tables: document.querySelectorAll('.readex-cm-table').length,
         mode: mathCell?.dataset.cellMode ?? null,
         katex: mathCell ? mathCell.querySelectorAll('.katex').length : 0,
       };
@@ -3732,7 +3767,7 @@ async function main() {
     ].join('\n'))}},'*')`);
     await delay(400);
     const emptyCellSpot = await evaluate(client, `(() => {
-      const cell = document.querySelector('.paper-reader-cm-table tbody tr:first-child td:first-child .paper-reader-cm-cell');
+      const cell = document.querySelector('.readex-cm-table tbody tr:first-child td:first-child .readex-cm-cell');
       if (!cell) return null;
       const rect = cell.getBoundingClientRect();
       return {
@@ -3747,11 +3782,11 @@ async function main() {
       await client.send('Input.insertText', { text: '**s**' });
       await delay(700);
       const emptyCellTyped = await evaluate(client, `(() => {
-        const cell = document.querySelector('.paper-reader-cm-table tbody tr:first-child td:first-child .paper-reader-cm-cell');
+        const cell = document.querySelector('.readex-cm-table tbody tr:first-child td:first-child .readex-cm-cell');
         return {
-          tables: document.querySelectorAll('.paper-reader-cm-table').length,
-          doc: window.paperReaderMarkdownPerformance.documentText,
-          commits: window.paperReaderMarkdownPerformance.tableCommits,
+          tables: document.querySelectorAll('.readex-cm-table').length,
+          doc: window.readexMarkdownPerformance.documentText,
+          commits: window.readexMarkdownPerformance.tableCommits,
           cellText: cell ? cell.textContent : null,
           cellSource: cell ? cell.dataset.source : null,
         };
@@ -3779,13 +3814,13 @@ async function main() {
     await evaluate(client, `window.postMessage({type:'update',content:${JSON.stringify(wideTable)}},'*')`);
     await delay(400);
     const tableWidth = await evaluate(client, `(() => {
-      const table = document.querySelector('.paper-reader-cm-table table');
+      const table = document.querySelector('.readex-cm-table table');
       if (!table) return null;
-      const wrapper = table.closest('.paper-reader-cm-table');
+      const wrapper = table.closest('.readex-cm-table');
       const style = getComputedStyle(wrapper);
       const headers = [...table.querySelectorAll('thead th')]
         .map((th) => Math.round(th.getBoundingClientRect().width));
-      const longCell = [...table.querySelectorAll('.paper-reader-cm-cell')]
+      const longCell = [...table.querySelectorAll('.readex-cm-cell')]
         .find((cell) => String(cell.dataset.source || cell.textContent || '').startsWith('xxxxxxxxxx'));
       const rect = longCell ? longCell.getBoundingClientRect() : null;
       return {
@@ -3825,18 +3860,18 @@ async function main() {
     ].join('\n'))}},'*')`);
     await delay(400);
     const resizeBefore = await evaluate(client, `(() => {
-      const table = document.querySelector('.paper-reader-cm-table table');
+      const table = document.querySelector('.readex-cm-table table');
       return {
         headers: [...table.querySelectorAll('thead th')].map((th) => Math.round(th.getBoundingClientRect().width)),
-        handles: document.querySelectorAll('.paper-reader-cm-col-resize').length,
-        divider: window.paperReaderMarkdownPerformance.documentText.split('\\n')[1],
+        handles: document.querySelectorAll('.readex-cm-col-resize').length,
+        divider: window.readexMarkdownPerformance.documentText.split('\\n')[1],
       };
     })()`);
     const resizeHandle = await evaluate(client, `(() => {
-      const handle = document.querySelector('.paper-reader-cm-col-resize[data-column-index="0"]');
+      const handle = document.querySelector('.readex-cm-col-resize[data-column-index="0"]');
       if (!handle) return null;
       const rect = handle.getBoundingClientRect();
-      const header = document.querySelector('.paper-reader-cm-table thead th');
+      const header = document.querySelector('.readex-cm-table thead th');
       return {
         x: Math.round(rect.left + rect.width / 2),
         y: Math.round(rect.top + rect.height / 2),
@@ -3864,16 +3899,16 @@ async function main() {
     });
     await delay(400);
     const resizeAfter = await evaluate(client, `(() => {
-      const table = document.querySelector('.paper-reader-cm-table table');
+      const table = document.querySelector('.readex-cm-table table');
       const widths = [...table.querySelectorAll('thead th')].map((th) => Math.round(th.getBoundingClientRect().width));
-      const divider = window.paperReaderMarkdownPerformance.documentText.split('\\n')[1];
+      const divider = window.readexMarkdownPerformance.documentText.split('\\n')[1];
       const dashes = (divider || '').split('|').slice(1, -1).map((cell) => (cell.match(/-/g) || []).length);
       return {
-        tables: document.querySelectorAll('.paper-reader-cm-table').length,
+        tables: document.querySelectorAll('.readex-cm-table').length,
         headers: widths,
         divider,
         dashes,
-        handles: document.querySelectorAll('.paper-reader-cm-col-resize').length,
+        handles: document.querySelectorAll('.readex-cm-col-resize').length,
       };
     })()`);
     assert.strictEqual(resizeAfter.tables, 1,
@@ -3939,7 +3974,7 @@ async function main() {
       });
       const actual = await evaluate(
         client,
-        `window.paperReaderMarkdownPerformance?.selectionFrom`
+        `window.readexMarkdownPerformance?.selectionFrom`
       );
       const expected = 'Before paragraph.\n\n'.length + point.offset;
       assert.ok(
@@ -3949,8 +3984,8 @@ async function main() {
     }
     await client.send('Input.insertText', { text: 'X' });
     const wrapEdit = await evaluate(client, `({
-      content: window.paperReaderMarkdownPerformance?.documentText,
-      caret: window.paperReaderMarkdownPerformance?.selectionFrom,
+      content: window.readexMarkdownPerformance?.documentText,
+      caret: window.readexMarkdownPerformance?.selectionFrom,
     })`);
     assert.strictEqual(
       wrapEdit.caret,
@@ -3978,12 +4013,12 @@ async function main() {
     );
     await delay(220);
     const imageState = await evaluate(client, `(() => {
-      const img = document.querySelector('.paper-reader-cm-image img');
+      const img = document.querySelector('.readex-cm-image img');
       return {complete: img?.complete, width: img?.naturalWidth, src: img?.src};
     })()`);
     assert.strictEqual(imageState.width, 64, `Image failed to load: ${JSON.stringify(imageState)}`);
     const scriptState = await evaluate(client, `(() => {
-      const body = [...document.querySelectorAll('.paper-reader-cm-script')]
+      const body = [...document.querySelectorAll('.readex-cm-script')]
         .find((element) => element.textContent.includes('上标'));
       return {text: body?.textContent, html: body?.innerHTML};
     })()`);
@@ -4016,19 +4051,19 @@ async function main() {
           type: 'mouseReleased', ...point, button: 'left', buttons: 0, clickCount: 1,
         });
         const actual = await evaluate(client,
-          'window.paperReaderMarkdownPerformance?.selectionFrom');
+          'window.readexMarkdownPerformance?.selectionFrom');
         const expected = preciseDocument.indexOf(phrase) + index;
         assert.strictEqual(actual, expected,
           `Caret missed clicked character: ${JSON.stringify({phrase, index, actual, expected})}`);
       }
     }
     const formulaPoint = await evaluate(client, `(() => {
-      const node = document.querySelector('.paper-reader-cm-inline-math');
+      const node = document.querySelector('.readex-cm-inline-math');
       const rect = node.getBoundingClientRect();
       return {x: rect.left + rect.width * .7, y: rect.top + rect.height / 2};
     })()`);
     const formulaMapBuildsBeforeClick = await evaluate(client,
-      'window.paperReaderMarkdownPerformance.mathMapBuilds');
+      'window.readexMarkdownPerformance.mathMapBuilds');
     await client.send('Input.dispatchMouseEvent', {
       type: 'mousePressed', ...formulaPoint, button: 'left', buttons: 1, clickCount: 1,
     });
@@ -4036,9 +4071,9 @@ async function main() {
       type: 'mouseReleased', ...formulaPoint, button: 'left', buttons: 0, clickCount: 1,
     });
     const formulaCaret = await evaluate(client,
-      'window.paperReaderMarkdownPerformance?.selectionFrom');
+      'window.readexMarkdownPerformance?.selectionFrom');
     const formulaMapBuildsAfterClick = await evaluate(client,
-      'window.paperReaderMarkdownPerformance.mathMapBuilds');
+      'window.readexMarkdownPerformance.mathMapBuilds');
     assert.strictEqual(formulaMapBuildsAfterClick, formulaMapBuildsBeforeClick,
       'Formula activation reparsed KaTeX source on the pointer path');
     const formulaStart = preciseDocument.indexOf('$abcdefghij$');
@@ -4069,11 +4104,11 @@ async function main() {
     );
     await delay(180);
     const nestedPreview = await evaluate(client, `({
-      code: document.querySelectorAll('.paper-reader-cm-code-block').length,
-      inlineCode: document.querySelectorAll('.paper-reader-cm-inline-code-source').length,
-      inlineMath: document.querySelectorAll('.paper-reader-cm-inline-math').length,
-      math: document.querySelectorAll('.paper-reader-cm-math').length,
-      tables: document.querySelectorAll('.paper-reader-cm-table').length,
+      code: document.querySelectorAll('.readex-cm-code-block').length,
+      inlineCode: document.querySelectorAll('.readex-cm-inline-code-source').length,
+      inlineMath: document.querySelectorAll('.readex-cm-inline-math').length,
+      math: document.querySelectorAll('.readex-cm-math').length,
+      tables: document.querySelectorAll('.readex-cm-table').length,
     })`);
     assert.deepStrictEqual(nestedPreview, {
       code: 1, inlineCode: 1, inlineMath: 1, math: 1, tables: 1,
@@ -4096,15 +4131,15 @@ async function main() {
       })()`);
       await delay(500);
       const largeResult = await evaluate(client, `({
-        bytes: window.paperReaderMarkdownPerformance.documentText.length,
-        visibleChars: window.paperReaderMarkdownPerformance.visibleScanChars,
-        maxUpdateMs: window.paperReaderMarkdownPerformance.maxUpdateMs,
-        maxBlockScanMs: window.paperReaderMarkdownPerformance.maxBlockScanMs,
-        maxParseMs: window.paperReaderMarkdownPerformance.maxParseMs,
-        fullSourceScans: window.paperReaderMarkdownPerformance.fullSourceScans,
-        latency: window.paperReaderMarkdownPerformance.latency,
-        tables: document.querySelectorAll('.paper-reader-cm-table').length,
-        math: document.querySelectorAll('.paper-reader-cm-math').length,
+        bytes: window.readexMarkdownPerformance.documentText.length,
+        visibleChars: window.readexMarkdownPerformance.visibleScanChars,
+        maxUpdateMs: window.readexMarkdownPerformance.maxUpdateMs,
+        maxBlockScanMs: window.readexMarkdownPerformance.maxBlockScanMs,
+        maxParseMs: window.readexMarkdownPerformance.maxParseMs,
+        fullSourceScans: window.readexMarkdownPerformance.fullSourceScans,
+        latency: window.readexMarkdownPerformance.latency,
+        tables: document.querySelectorAll('.readex-cm-table').length,
+        math: document.querySelectorAll('.readex-cm-math').length,
       })`);
       assert.ok(largeResult.bytes > 200000, JSON.stringify(largeResult));
       assert.ok(largeResult.visibleChars < 20000, JSON.stringify(largeResult));
@@ -4113,14 +4148,14 @@ async function main() {
       assert.ok(largeResult.maxBlockScanMs < 500, JSON.stringify(largeResult));
       assert.ok(largeResult.maxParseMs < 500, JSON.stringify(largeResult));
       assert.ok(largeResult.maxUpdateMs < 150, JSON.stringify(largeResult));
-      await clickElement(client, '.paper-reader-cm-heading-2');
+      await clickElement(client, '.readex-cm-heading-2');
       await client.send('Input.insertText', { text: '!' });
       const editedLarge = await evaluate(client, `({
-        content: window.paperReaderMarkdownPerformance.documentText.slice(-140),
-        parseMs: window.paperReaderMarkdownPerformance.parseMs,
-        fullSourceScans: window.paperReaderMarkdownPerformance.fullSourceScans,
-        lastBlockScanRanges: window.paperReaderMarkdownPerformance.lastBlockScanRanges,
-        tables: document.querySelectorAll('.paper-reader-cm-table').length,
+        content: window.readexMarkdownPerformance.documentText.slice(-140),
+        parseMs: window.readexMarkdownPerformance.parseMs,
+        fullSourceScans: window.readexMarkdownPerformance.fullSourceScans,
+        lastBlockScanRanges: window.readexMarkdownPerformance.lastBlockScanRanges,
+        tables: document.querySelectorAll('.readex-cm-table').length,
       })`);
       assert.ok(editedLarge.content.includes('Final section!'), JSON.stringify(editedLarge));
       assert.strictEqual(editedLarge.tables, 1, JSON.stringify(editedLarge));

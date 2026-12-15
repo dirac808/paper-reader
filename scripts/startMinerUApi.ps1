@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $listenAddress = '100.109.100.82'
 $apiPort = 18180
 $minerUApi = 'D:\anaconda\envs\paperreader\Scripts\mineru-api.exe'
-$stateRoot = Join-Path $env:LOCALAPPDATA 'PaperReader\MinerUApi'
+$stateRoot = Join-Path $env:LOCALAPPDATA 'Readex\MinerUApi'
 $taskRoot = Join-Path $stateRoot 'tasks'
 $logRoot = Join-Path $stateRoot 'logs'
 

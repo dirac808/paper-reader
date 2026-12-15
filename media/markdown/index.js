@@ -10,8 +10,8 @@ const enableMathEditorLineWrap = () => {
   document
     .querySelectorAll(".vditor-math-cm-host, [data-type='math-block'] .vditor-cm-host")
     .forEach((host) => {
-      if (host.dataset.paperReaderWrapApplied === "true") return;
-      host.dataset.paperReaderWrapApplied = "true";
+      if (host.dataset.readexWrapApplied === "true") return;
+      host.dataset.readexWrapApplied = "true";
       host.style.maxWidth = "100%";
       host.style.overflowX = "hidden";
 
@@ -40,7 +40,7 @@ let annotationRenderTimer = 0;
 let mathRefreshTimer = 0;
 let documentSaveTimer = 0;
 let pendingDocumentContent;
-const markdownHighlightName = "paper-reader-markdown-annotations";
+const markdownHighlightName = "readex-markdown-annotations";
 
 const normalizeDisplayMathDelimiters = (markdown = "") => {
   return (markdown || "")
@@ -63,7 +63,7 @@ const getAnnotationLayerHost = () => {
 };
 
 const clearMarkdownAnnotationMarks = () => {
-  document.querySelectorAll(".paper-reader-md-note-layer").forEach((node) => node.remove());
+  document.querySelectorAll(".readex-md-note-layer").forEach((node) => node.remove());
   if (window.CSS?.highlights?.delete) {
     window.CSS.highlights.delete(markdownHighlightName);
   }
@@ -77,7 +77,7 @@ const renderMarkdownAnnotations = (annotations = []) => {
   const layerHost = getAnnotationLayerHost();
   if (!root || !layerHost) return;
   const layer = document.createElement("div");
-  layer.className = "paper-reader-md-note-layer";
+  layer.className = "readex-md-note-layer";
   layer.style.width = `${Math.max(layerHost.scrollWidth, layerHost.clientWidth)}px`;
   layer.style.height = `${Math.max(layerHost.scrollHeight, layerHost.clientHeight)}px`;
   layerHost.appendChild(layer);
@@ -99,7 +99,7 @@ const renderMarkdownAnnotations = (annotations = []) => {
 
     const anchor = document.createElement("button");
     anchor.type = "button";
-    anchor.className = "paper-reader-md-note-anchor";
+    anchor.className = "readex-md-note-anchor";
     anchor.title = "Open note";
     anchor.setAttribute("aria-label", "Open note for selected text");
     anchor.dataset.annotationId = String(annotation.id);
@@ -129,7 +129,7 @@ const renderFallbackAnnotationHighlights = (layer, layerHost, anchors) => {
     Array.from(range.getClientRects()).forEach((itemRect) => {
       if (itemRect.width === 0 || itemRect.height === 0) return;
       const highlight = document.createElement("span");
-      highlight.className = "paper-reader-md-note-highlight";
+      highlight.className = "readex-md-note-highlight";
       highlight.style.left = `${itemRect.left - hostRect.left + hostScrollLeft}px`;
       highlight.style.top = `${itemRect.top - hostRect.top + hostScrollTop}px`;
       highlight.style.width = `${itemRect.width}px`;

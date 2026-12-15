@@ -13,11 +13,11 @@ const path = require("path");
 // worse than not running the check at all.
 const shippedVersion = require(path.join(__dirname, "..", "package.json")).version;
 const extensionsDir = path.join(process.env.USERPROFILE, ".vscode", "extensions");
-const installedRoot = path.join(extensionsDir, `dirac808.paper-reader-${shippedVersion}`);
-const extensionRoot = process.env.PAPER_READER_EXTENSION_ROOT || installedRoot;
+const installedRoot = path.join(extensionsDir, `dirac808.readex-${shippedVersion}`);
+const extensionRoot = process.env.READEX_EXTENSION_ROOT || installedRoot;
 if (!fs.existsSync(extensionRoot)) {
   console.error(`Readex ${shippedVersion} is not installed at ${installedRoot}`);
-  console.error(`Install it first: code --install-extension paper-reader-${shippedVersion}.vsix --force`);
+  console.error(`Install it first: code --install-extension readex-${shippedVersion}.vsix --force`);
   process.exit(1);
 }
 const mediaRoot = path.join(extensionRoot, "media", "markdown");
@@ -113,7 +113,7 @@ const startServer = () =>
           .replace('href="index.css"', `href="${origin}/media/markdown/index.css"`)
           .replace('href="codicons/codicon.css"', `href="${origin}/media/markdown/codicons/codicon.css"`)
           .replace('href="dist/js/katex/katex.min.css"', `href="${origin}/media/markdown/dist/js/katex/katex.min.css"`)
-          .replace("</head>", `<script src="${origin}/vscode-shim.js"></script><script>window.__paperReaderMessages=[];window.acquireVsCodeApi=()=>({postMessage:(message)=>window.__paperReaderMessages.push(message)});</script></head>`);
+          .replace("</head>", `<script src="${origin}/vscode-shim.js"></script><script>window.__readexMessages=[];window.acquireVsCodeApi=()=>({postMessage:(message)=>window.__readexMessages.push(message)});</script></head>`);
         response.writeHead(200, { "Content-Type": "text/html" });
         response.end(html);
         return;
@@ -148,7 +148,7 @@ async function main() {
   console.log("extension under test:", extensionRoot);
   const server = await startServer();
   const browserPort = await getFreePort();
-  const profile = await fs.promises.mkdtemp(path.join(os.tmpdir(), "paper-reader-installed-"));
+  const profile = await fs.promises.mkdtemp(path.join(os.tmpdir(), "readex-installed-"));
   const browser = childProcess.spawn(findChrome(), [
     "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
     `--remote-debugging-port=${browserPort}`, `--user-data-dir=${profile}`, "about:blank",
@@ -180,13 +180,13 @@ async function main() {
       config: { fontSizes: { body: 14, inlineMath: 15, displayMath: 18 } },
     })}},'*')`);
     await delay(900);
-    check("table renders", await evaluate(client, `document.querySelectorAll('.paper-reader-cm-table').length === 1`));
+    check("table renders", await evaluate(client, `document.querySelectorAll('.readex-cm-table').length === 1`));
 
     // The widget reserves a thin margin around the table for the controls. Pressing in that
     // margin is still a press on the table the reader sees, so it must not move focus out of
     // the widget and collapse the table back into Markdown source.
     const marginPoint = await evaluate(client, `(() => {
-      const wrapper = document.querySelector('.paper-reader-cm-table');
+      const wrapper = document.querySelector('.readex-cm-table');
       const table = wrapper.querySelector('table');
       const wrapperRect = wrapper.getBoundingClientRect();
       const tableRect = table.getBoundingClientRect();
@@ -206,16 +206,16 @@ async function main() {
     await click(client, marginPoint.x, marginPoint.y);
     await delay(250);
     const afterMarginClick = await evaluate(client, `(() => {
-      const wrapper = document.querySelector('.paper-reader-cm-table');
+      const wrapper = document.querySelector('.readex-cm-table');
       const wrapperRect = wrapper?.getBoundingClientRect();
       const element = document.elementFromPoint(${marginPoint.x}, ${marginPoint.y});
       return {
-        tables: document.querySelectorAll('.paper-reader-cm-table').length,
+        tables: document.querySelectorAll('.readex-cm-table').length,
         hasWrapper: !!wrapper,
         wrapperBox: wrapperRect ? [Math.round(wrapperRect.left), Math.round(wrapperRect.top), Math.round(wrapperRect.right)] : null,
         hit: element ? String(element.className || element.nodeName).slice(0, 40) : 'none',
         active: (document.activeElement && document.activeElement.className) || null,
-        doc: window.paperReaderMarkdownPerformance.documentText.slice(0, 60),
+        doc: window.readexMarkdownPerformance.documentText.slice(0, 60),
       };
     })()`);
     check("clicking the widget's margin keeps the table rendered",
@@ -224,7 +224,7 @@ async function main() {
 
     // 1. Click near the end of a cell: the caret follows the pointer, not the cell start.
     const cellPoint = await evaluate(client, `(() => {
-      const cell = document.querySelector('.paper-reader-cm-table tbody tr:first-child td:nth-child(2) .paper-reader-cm-cell');
+      const cell = document.querySelector('.readex-cm-table tbody tr:first-child td:nth-child(2) .readex-cm-cell');
       const rect = cell.getBoundingClientRect();
       return { x: rect.right - 14, y: rect.top + rect.height / 2, text: cell.textContent };
     })()`);
@@ -234,9 +234,9 @@ async function main() {
       const selection = window.getSelection();
       return {
         offset: selection?.anchorOffset ?? null,
-        inCell: !!document.activeElement?.closest?.('.paper-reader-cm-cell'),
+        inCell: !!document.activeElement?.closest?.('.readex-cm-cell'),
         text: document.activeElement?.textContent,
-        tables: document.querySelectorAll('.paper-reader-cm-table').length,
+        tables: document.querySelectorAll('.readex-cm-table').length,
       };
     })()`);
     check("click places the caret at the click point",
@@ -244,7 +244,7 @@ async function main() {
 
     // 2. Drag inside the cell: text selection works and the table stays rendered.
     const drag = await evaluate(client, `(() => {
-      const cell = document.querySelector('.paper-reader-cm-table tbody tr:first-child td:nth-child(2) .paper-reader-cm-cell');
+      const cell = document.querySelector('.readex-cm-table tbody tr:first-child td:nth-child(2) .readex-cm-cell');
       const rect = cell.getBoundingClientRect();
       return { sx: rect.left + 3, ex: rect.right - 5, y: rect.top + rect.height / 2 };
     })()`);
@@ -254,11 +254,11 @@ async function main() {
     await delay(150);
     const selected = await evaluate(client, `(() => {
       const selection = window.getSelection();
-      const cell = document.querySelector('.paper-reader-cm-table tbody tr:first-child td:nth-child(2) .paper-reader-cm-cell');
+      const cell = document.querySelector('.readex-cm-table tbody tr:first-child td:nth-child(2) .readex-cm-cell');
       return {
         text: selection?.toString() || '',
         inCell: selection?.anchorNode ? cell.contains(selection.anchorNode) : false,
-        tables: document.querySelectorAll('.paper-reader-cm-table').length,
+        tables: document.querySelectorAll('.readex-cm-table').length,
       };
     })()`);
     check("drag selects text inside the cell", selected.text.length > 0 && selected.inCell && selected.tables === 1, selected);
@@ -268,10 +268,10 @@ async function main() {
     await mouse(client, "mouseMoved", 5, 5);
     await delay(200);
     const hidden = await evaluate(client, `(() => {
-      const visible = [...document.querySelectorAll('.paper-reader-cm-table-control--visible')];
+      const visible = [...document.querySelectorAll('.readex-cm-table-control--visible')];
       return {
         visible: visible.length,
-        total: document.querySelectorAll('.paper-reader-cm-table-control').length,
+        total: document.querySelectorAll('.readex-cm-table-control').length,
         boundaries: [...new Set(visible.map((button) => button.dataset.boundary))],
       };
     })()`);
@@ -280,8 +280,8 @@ async function main() {
 
     // 4. Hovering the last row's bottom edge reveals exactly that row's control.
     const edge = await evaluate(client, `(() => {
-      const rows = [...document.querySelectorAll('.paper-reader-cm-table tbody tr')];
-      const cell = rows[rows.length - 1].querySelector('td:last-child .paper-reader-cm-cell');
+      const rows = [...document.querySelectorAll('.readex-cm-table tbody tr')];
+      const cell = rows[rows.length - 1].querySelector('td:last-child .readex-cm-cell');
       const rect = cell.getBoundingClientRect();
       return { x: rect.right - 6, y: rect.bottom - 4 };
     })()`);
@@ -290,7 +290,7 @@ async function main() {
     await mouse(client, "mouseMoved", edge.x, edge.y);
     await delay(250);
     const revealed = await evaluate(client, `(() => {
-      const button = document.querySelector('.paper-reader-cm-table-control--visible');
+      const button = document.querySelector('.readex-cm-table-control--visible');
       if (!button) return { actions: [], hitTest: false };
       const rect = button.getBoundingClientRect();
       const x = rect.left + rect.width / 2;
@@ -304,7 +304,7 @@ async function main() {
       // 5. The revealed control must not overlap any other control: stacked buttons are what
       // previously hid the add-column control and crowded the row pair together.
       const layout = await evaluate(client, `(() => {
-        const rects = [...document.querySelectorAll('.paper-reader-cm-table-control')].map((button) => {
+        const rects = [...document.querySelectorAll('.readex-cm-table-control')].map((button) => {
           const rect = button.getBoundingClientRect();
           return {
             id: button.dataset.tableAction + ':' + button.dataset.tableIndex,
@@ -341,24 +341,24 @@ async function main() {
       // Each control must sit where its meaning says: the delete control on the row/column it
       // removes, the insert control on the junction towards the next one.
       const semantics = await evaluate(client, `(() => {
-        const performance = window.paperReaderMarkdownPerformance;
+        const performance = window.readexMarkdownPerformance;
         const rects = {};
         for (const rect of performance.tableControlRects) rects[rect.id] = rect;
         const centreY = (rect) => rect.y + rect.height / 2;
         const centreX = (rect) => rect.x + rect.width / 2;
-        const wrapper = document.querySelector('.paper-reader-cm-table');
+        const wrapper = document.querySelector('.readex-cm-table');
         const table = wrapper.querySelector('table');
         const tableRect = table.getBoundingClientRect();
         const cells = [...table.querySelectorAll('tbody tr')].map((row) => {
-          const cell = row.querySelector('.paper-reader-cm-cell').getBoundingClientRect();
+          const cell = row.querySelector('.readex-cm-cell').getBoundingClientRect();
           return { top: cell.top, bottom: cell.bottom, middle: (cell.top + cell.bottom) / 2 };
         });
-        const headers = [...table.querySelectorAll('thead th .paper-reader-cm-cell')].map((cell) => {
+        const headers = [...table.querySelectorAll('thead th .readex-cm-cell')].map((cell) => {
           const rect = cell.getBoundingClientRect();
           return { left: rect.left, right: rect.right, middle: (rect.left + rect.right) / 2 };
         });
         const bodyCellsOfColumn = (columnIndex) => {
-          const cell = table.querySelector('tbody tr td:nth-child(' + (columnIndex + 1) + ') .paper-reader-cm-cell');
+          const cell = table.querySelector('tbody tr td:nth-child(' + (columnIndex + 1) + ') .readex-cm-cell');
           return cell ? cell.getBoundingClientRect() : null;
         };
         const problems = [];
@@ -431,9 +431,9 @@ async function main() {
       // lanes is what used to push one of the pair a whole control's height away from the table,
       // so neither ever read as attached.
       const lane = await evaluate(client, `(() => {
-        const table = document.querySelector('.paper-reader-cm-table table').getBoundingClientRect();
+        const table = document.querySelector('.readex-cm-table table').getBoundingClientRect();
         const rects = {};
-        for (const rect of window.paperReaderMarkdownPerformance.tableControlRects) rects[rect.id] = rect;
+        for (const rect of window.readexMarkdownPerformance.tableControlRects) rects[rect.id] = rect;
         const gaps = new Set();
         const ways = new Set();
         for (const [id, rect] of Object.entries(rects)) {
@@ -451,7 +451,7 @@ async function main() {
       await mouse(client, "mouseMoved", revealed.box.x, revealed.box.y);
       await delay(150);
       const armed = await evaluate(client, `(() => {
-        const button = document.querySelector('.paper-reader-cm-table-control--visible');
+        const button = document.querySelector('.readex-cm-table-control--visible');
         if (!button) return { missing: true };
         const rect = button.getBoundingClientRect();
         const x = rect.left + rect.width / 2;
@@ -460,9 +460,9 @@ async function main() {
       })()`);
       check("control stays visible and clickable while hovered", armed.hitTest === true, armed);
 
-      const before = await evaluate(client, "document.querySelectorAll('.paper-reader-cm-table tbody tr').length");
+      const before = await evaluate(client, "document.querySelectorAll('.readex-cm-table tbody tr').length");
       const inPage = await evaluate(client, `(() => {
-        const button = document.querySelector('.paper-reader-cm-table-control--visible');
+        const button = document.querySelector('.readex-cm-table-control--visible');
         if (!button) return { missing: true };
         button.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }));
         button.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, button: 0 }));
@@ -471,9 +471,9 @@ async function main() {
       })()`);
       await delay(300);
       const after = await evaluate(client, `({
-        rows: document.querySelectorAll('.paper-reader-cm-table tbody tr').length,
-        tables: document.querySelectorAll('.paper-reader-cm-table').length,
-        lastControl: window.paperReaderMarkdownPerformance.lastTableControl,
+        rows: document.querySelectorAll('.readex-cm-table tbody tr').length,
+        tables: document.querySelectorAll('.readex-cm-table').length,
+        lastControl: window.readexMarkdownPerformance.lastTableControl,
       })`);
       check("clicking the revealed control runs the table handler", !!after.lastControl, { armed, inPage, after });
       check("clicking the revealed control inserts a row",
@@ -497,18 +497,18 @@ async function main() {
     ].join('\n'))}},'*')`);
     await delay(700);
     const tallRows = await evaluate(client, `(() => {
-      const table = document.querySelector('.paper-reader-cm-table table');
-      const lineHeight = parseFloat(getComputedStyle(document.querySelector('.paper-reader-cm-cell')).lineHeight) || 22;
+      const table = document.querySelector('.readex-cm-table table');
+      const lineHeight = parseFloat(getComputedStyle(document.querySelector('.readex-cm-cell')).lineHeight) || 22;
       const rows = [...table.querySelectorAll('tbody tr')].map((row) => {
         const rect = row.getBoundingClientRect();
         // Whether any cell wrapped is about the cell's own content, not about its height: every
         // cell now fills its row, so height no longer distinguishes a short cell from a tall one.
-        const wrappedCell = [...row.querySelectorAll('.paper-reader-cm-cell')]
+        const wrappedCell = [...row.querySelectorAll('.readex-cm-cell')]
           .some((cell) => cell.getBoundingClientRect().height > lineHeight * 2);
         return { top: rect.top, bottom: rect.bottom, height: rect.height, wrappedCell };
       });
       const rects = {};
-      for (const rect of window.paperReaderMarkdownPerformance.tableControlRects) rects[rect.id] = rect;
+      for (const rect of window.readexMarkdownPerformance.tableControlRects) rects[rect.id] = rect;
       const problems = [];
       let tallest = 0;
       rows.forEach((row, index) => {
@@ -533,13 +533,13 @@ async function main() {
     // cell: the whole box the reader sees belongs to the cell, and a press anywhere in it has to
     // land in that cell rather than in the bare <td> beside the text.
     const cellFill = await evaluate(client, `(() => {
-      const table = document.querySelector('.paper-reader-cm-table table');
+      const table = document.querySelector('.readex-cm-table table');
       const problems = [];
       let rows = 0;
       [...table.querySelectorAll('tr')].forEach((row, rowIndex) => {
         rows += 1;
         row.querySelectorAll('td, th').forEach((container, columnIndex) => {
-          const host = container.querySelector('.paper-reader-cm-cell');
+          const host = container.querySelector('.readex-cm-cell');
           if (!host) return;
           const gap = Math.round(container.getBoundingClientRect().height - host.getBoundingClientRect().height);
           if (gap > 2) {
@@ -554,9 +554,9 @@ async function main() {
 
     // A press at the bottom of a tall cell must land in that cell and keep the table rendered.
     const bottomPoint = await evaluate(client, `(() => {
-      const table = document.querySelector('.paper-reader-cm-table table');
+      const table = document.querySelector('.readex-cm-table table');
       for (const row of table.querySelectorAll('tbody tr')) {
-        const host = row.querySelector('.paper-reader-cm-cell');
+        const host = row.querySelector('.readex-cm-cell');
         const hostRect = host.getBoundingClientRect();
         if (hostRect.height < 40) continue;
         const x = Math.round(hostRect.left + hostRect.width / 2);
@@ -565,7 +565,7 @@ async function main() {
         return {
           x, y,
           text: host.textContent || '',
-          hitIsCell: !!(at && at.closest && at.closest('.paper-reader-cm-cell')),
+          hitIsCell: !!(at && at.closest && at.closest('.readex-cm-cell')),
         };
       }
       return null;
@@ -574,9 +574,9 @@ async function main() {
       await click(client, bottomPoint.x, bottomPoint.y);
       await delay(300);
       const caretAtBottom = await evaluate(client, `(() => {
-        const cell = document.activeElement?.closest?.('.paper-reader-cm-cell');
+        const cell = document.activeElement?.closest?.('.readex-cm-cell');
         return {
-          tables: document.querySelectorAll('.paper-reader-cm-table').length,
+          tables: document.querySelectorAll('.readex-cm-table').length,
           inCell: !!cell,
           offset: window.getSelection()?.anchorOffset ?? null,
           textLength: cell ? (cell.textContent || '').length : null,
@@ -602,15 +602,15 @@ async function main() {
     ].join('\n'))}},'*')`);
     await delay(500);
     const inlineRender = await evaluate(client, `(() => {
-      const cells = [...document.querySelectorAll('.paper-reader-cm-table .paper-reader-cm-cell')];
+      const cells = [...document.querySelectorAll('.readex-cm-table .readex-cm-cell')];
       const strong = cells.find((cell) => cell.querySelector('strong'));
       return {
-        tables: document.querySelectorAll('.paper-reader-cm-table').length,
-        proseMath: document.querySelectorAll('.cm-line .paper-reader-cm-inline-math').length,
+        tables: document.querySelectorAll('.readex-cm-table').length,
+        proseMath: document.querySelectorAll('.cm-line .readex-cm-inline-math').length,
         rendered: cells.filter((cell) => cell.dataset.cellMode === 'rendered').length,
         bold: strong ? strong.textContent : null,
         boldSource: strong ? strong.dataset.source : null,
-        katex: cells.filter((cell) => cell.querySelector('.paper-reader-cm-cell-math .katex')).length,
+        katex: cells.filter((cell) => cell.querySelector('.readex-cm-cell-math .katex')).length,
         boldMath: cells.filter((cell) => cell.querySelector('strong .katex, em .katex')).length,
         code: cells.filter((cell) => cell.querySelector('code')).length,
         em: cells.filter((cell) => cell.querySelector('em')).length,
@@ -624,9 +624,9 @@ async function main() {
       inlineRender);
 
     const strongSpot = await evaluate(client, `(() => {
-      const strong = document.querySelector('.paper-reader-cm-table .paper-reader-cm-cell strong');
+      const strong = document.querySelector('.readex-cm-table .readex-cm-cell strong');
       if (!strong) return null;
-      const cell = strong.closest('.paper-reader-cm-cell');
+      const cell = strong.closest('.readex-cm-cell');
       const strongRect = strong.getBoundingClientRect();
       const rect = cell.getBoundingClientRect();
       return {
@@ -639,9 +639,9 @@ async function main() {
       await click(client, strongSpot.x, strongSpot.y);
       await delay(300);
       boldSource = await evaluate(client, `(() => {
-        const cell = document.activeElement?.closest?.('.paper-reader-cm-cell');
+        const cell = document.activeElement?.closest?.('.readex-cm-cell');
         return {
-          tables: document.querySelectorAll('.paper-reader-cm-table').length,
+          tables: document.querySelectorAll('.readex-cm-table').length,
           mode: cell?.dataset.cellMode ?? null,
           text: cell?.textContent ?? null,
           offset: window.getSelection()?.anchorOffset ?? null,
@@ -650,7 +650,7 @@ async function main() {
       await evaluate(client, `document.activeElement?.blur()`);
       await delay(250);
       const reRendered = await evaluate(client, `(() => {
-        const strong = document.querySelector('.paper-reader-cm-table .paper-reader-cm-cell strong');
+        const strong = document.querySelector('.readex-cm-table .readex-cm-cell strong');
         return { strong: strong ? strong.textContent : null };
       })()`);
       check("pressing a rendered cell edits its Markdown source and renders again on blur",
@@ -672,7 +672,7 @@ async function main() {
     ].join('\n'))}},'*')`);
     await delay(400);
     const emptyCellSpot = await evaluate(client, `(() => {
-      const cell = document.querySelector('.paper-reader-cm-table tbody tr:first-child td:first-child .paper-reader-cm-cell');
+      const cell = document.querySelector('.readex-cm-table tbody tr:first-child td:first-child .readex-cm-cell');
       if (!cell) return null;
       const rect = cell.getBoundingClientRect();
       return { x: Math.round(rect.left + 6), y: Math.round(rect.top + rect.height / 2) };
@@ -683,11 +683,11 @@ async function main() {
       await client.send('Input.insertText', { text: '**s**' });
       await delay(700);
       const emptyCellTyped = await evaluate(client, `(() => {
-        const cell = document.querySelector('.paper-reader-cm-table tbody tr:first-child td:first-child .paper-reader-cm-cell');
+        const cell = document.querySelector('.readex-cm-table tbody tr:first-child td:first-child .readex-cm-cell');
         return {
-          tables: document.querySelectorAll('.paper-reader-cm-table').length,
-          doc: window.paperReaderMarkdownPerformance.documentText,
-          commits: window.paperReaderMarkdownPerformance.tableCommits,
+          tables: document.querySelectorAll('.readex-cm-table').length,
+          doc: window.readexMarkdownPerformance.documentText,
+          commits: window.readexMarkdownPerformance.tableCommits,
           text: cell ? cell.textContent : null,
         };
       })()`);
@@ -709,13 +709,13 @@ async function main() {
     ].join('\n'))}},'*')`);
     await delay(400);
     const tableWidth = await evaluate(client, `(() => {
-      const table = document.querySelector('.paper-reader-cm-table table');
+      const table = document.querySelector('.readex-cm-table table');
       if (!table) return null;
-      const wrapper = table.closest('.paper-reader-cm-table');
+      const wrapper = table.closest('.readex-cm-table');
       const style = getComputedStyle(wrapper);
       const headers = [...table.querySelectorAll('thead th')]
         .map((th) => Math.round(th.getBoundingClientRect().width));
-      const longCell = [...table.querySelectorAll('.paper-reader-cm-cell')]
+      const longCell = [...table.querySelectorAll('.readex-cm-cell')]
         .find((cell) => String(cell.dataset.source || cell.textContent || '').startsWith('xxxxxxxxxx'));
       const rect = longCell ? longCell.getBoundingClientRect() : null;
       return {
@@ -749,8 +749,8 @@ async function main() {
     ].join('\n'))}},'*')`);
     await delay(400);
     const resizeStart = await evaluate(client, `(() => {
-      const table = document.querySelector('.paper-reader-cm-table table');
-      const handle = document.querySelector('.paper-reader-cm-col-resize[data-column-index="0"]');
+      const table = document.querySelector('.readex-cm-table table');
+      const handle = document.querySelector('.readex-cm-col-resize[data-column-index="0"]');
       if (!table || !handle) return null;
       const rect = handle.getBoundingClientRect();
       const header = table.querySelector('thead th');
@@ -759,7 +759,7 @@ async function main() {
         y: Math.round(rect.top + rect.height / 2),
         boundary: Math.round(header.getBoundingClientRect().right),
         widths: [...table.querySelectorAll('thead th')].map((th) => Math.round(th.getBoundingClientRect().width)),
-        handles: document.querySelectorAll('.paper-reader-cm-col-resize').length,
+        handles: document.querySelectorAll('.readex-cm-col-resize').length,
       };
     })()`);
     if (resizeStart) {
@@ -774,12 +774,12 @@ async function main() {
         { button: "left", buttons: 0, clickCount: 1 });
       await delay(400);
       const resizeDone = await evaluate(client, `(() => {
-        const table = document.querySelector('.paper-reader-cm-table table');
+        const table = document.querySelector('.readex-cm-table table');
         const widths = [...table.querySelectorAll('thead th')].map((th) => Math.round(th.getBoundingClientRect().width));
-        const divider = window.paperReaderMarkdownPerformance.documentText.split('\\n')[1] || '';
+        const divider = window.readexMarkdownPerformance.documentText.split('\\n')[1] || '';
         const dashes = divider.split('|').slice(1, -1).map((cell) => (cell.match(/-/g) || []).length);
         return {
-          tables: document.querySelectorAll('.paper-reader-cm-table').length,
+          tables: document.querySelectorAll('.readex-cm-table').length,
           widths,
           divider,
           dashes,

@@ -2,6 +2,7 @@
 .vscode-test/**
 *.vsix
 paper-reader-*.png
+readex-*.png
 out/test/**
 test/**
 src/**

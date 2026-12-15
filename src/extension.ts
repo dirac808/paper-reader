@@ -10,6 +10,10 @@ import {
   ConfigurationViewProvider,
 } from './configurationPanel';
 import { getStoredSettingValue, initializeConfigStorage } from './config';
+import {
+  migrateLegacyGlobalStorage,
+  migrateLegacyVsCodeSettings,
+} from './legacyRename';
 import { runSelfCheck } from './diagnostics';
 import { GraphPanel } from './graphPanel';
 import { NotesPanel } from './notesPanel';
@@ -174,6 +178,8 @@ export function activate(
   context: vscode.ExtensionContext
 ): { extendMarkdownIt: typeof extendMarkdownItWithMath } {
   const extensionRoot = vscode.Uri.file(context.extensionPath);
+  migrateLegacyGlobalStorage(context);
+  void migrateLegacyVsCodeSettings(context);
   initializeConfigStorage(context.globalStoragePath);
   const windowWithWebviewViews = (vscode.window as unknown) as {
     registerWebviewViewProvider?: (
@@ -195,7 +201,7 @@ export function activate(
   if (windowWithWebviewViews.registerWebviewViewProvider) {
     context.subscriptions.push(
       windowWithWebviewViews.registerWebviewViewProvider(
-        'paper-reader.configurationView',
+        'readex.configurationView',
         new ConfigurationViewProvider(extensionRoot)
       )
     );
@@ -214,7 +220,7 @@ export function activate(
   );
   context.subscriptions.push(
     vscode.commands.registerCommand(
-      'dipe-paper-reader._getPdfWebviewStatus',
+      'dipe-readex._getPdfWebviewStatus',
       (resource: vscode.Uri) => PdfPreview.getWebviewStatus(resource)
     )
   );
@@ -231,17 +237,17 @@ export function activate(
   );
   context.subscriptions.push(
     vscode.commands.registerCommand(
-      'dipe-paper-reader.startCursorDiagnostic',
+      'dipe-readex.startCursorDiagnostic',
       () => MarkdownWysiwygProvider.startCursorDiagnostic()
     ),
     vscode.commands.registerCommand(
-      'dipe-paper-reader.stopCursorDiagnostic',
+      'dipe-readex.stopCursorDiagnostic',
       () => MarkdownWysiwygProvider.stopCursorDiagnostic()
     )
   );
   context.subscriptions.push(
     vscode.commands.registerCommand(
-      'dipe-paper-reader.openPdf',
+      'dipe-readex.openPdf',
       async (resource?: vscode.Uri) => {
         const uri = resource || vscode.window.activeTextEditor?.document.uri;
         if (!uri || !uri.path.toLowerCase().endsWith('.pdf')) {
@@ -260,7 +266,7 @@ export function activate(
   );
   context.subscriptions.push(
     vscode.commands.registerCommand(
-      'dipe-paper-reader.testSendToCodex',
+      'dipe-readex.testSendToCodex',
       async () => {
         await sendPdfSelectionToCodex('This is a Readex bridge test.');
       }
@@ -268,7 +274,7 @@ export function activate(
   );
   context.subscriptions.push(
     vscode.commands.registerCommand(
-      'dipe-paper-reader.sendSelectionToCodex',
+      'dipe-readex.sendSelectionToCodex',
       async () => {
         try {
           await sendEditorSelectionToCodex(vscode.window.activeTextEditor);
@@ -284,7 +290,7 @@ export function activate(
   );
   context.subscriptions.push(
     vscode.commands.registerCommand(
-      'dipe-paper-reader.openMarkdownWysiwyg',
+      'dipe-readex.openMarkdownWysiwyg',
       async (resource?: vscode.Uri) => {
         try {
           const uri = resource || vscode.window.activeTextEditor?.document.uri;
@@ -307,7 +313,7 @@ export function activate(
   );
   context.subscriptions.push(
     vscode.commands.registerCommand(
-      'dipe-paper-reader.openMarkdownTextPreview',
+      'dipe-readex.openMarkdownTextPreview',
       async (resource?: vscode.Uri) => {
         try {
           await openMarkdownTextPreview(resource);
@@ -323,7 +329,7 @@ export function activate(
   );
   context.subscriptions.push(
     vscode.commands.registerCommand(
-      'dipe-paper-reader.normalizeMarkdownMath',
+      'dipe-readex.normalizeMarkdownMath',
       async (resource?: vscode.Uri) => {
         try {
           await normalizeMarkdownMathFile(resource);
@@ -338,7 +344,7 @@ export function activate(
     )
   );
   context.subscriptions.push(
-    vscode.commands.registerCommand('dipe-paper-reader.selfCheck', async () => {
+    vscode.commands.registerCommand('dipe-readex.selfCheck', async () => {
       try {
         await runSelfCheck();
       } catch (error) {
@@ -352,14 +358,14 @@ export function activate(
   );
   context.subscriptions.push(
     vscode.commands.registerCommand(
-      'dipe-paper-reader.openConfiguration',
+      'dipe-readex.openConfiguration',
       () => {
         ConfigurationPanel.show(extensionRoot);
       }
     )
   );
   context.subscriptions.push(
-    vscode.commands.registerCommand('dipe-paper-reader.openNotes', async () => {
+    vscode.commands.registerCommand('dipe-readex.openNotes', async () => {
       try {
         NotesPanel.show(context, await getNoteStore());
       } catch (error) {
@@ -373,7 +379,7 @@ export function activate(
   );
   context.subscriptions.push(
     vscode.commands.registerCommand(
-      'dipe-paper-reader.addSelectionToNotes',
+      'dipe-readex.addSelectionToNotes',
       async () => {
         try {
           const editor = vscode.window.activeTextEditor;
@@ -423,7 +429,7 @@ export function activate(
   );
   context.subscriptions.push(
     vscode.commands.registerCommand(
-      'dipe-paper-reader.openKnowledgeGraph',
+      'dipe-readex.openKnowledgeGraph',
       async () => {
         try {
           GraphPanel.show(await getNoteStore());
@@ -439,7 +445,7 @@ export function activate(
   );
   context.subscriptions.push(
     vscode.commands.registerCommand(
-      'dipe-paper-reader.translateCurrentPdf',
+      'dipe-readex.translateCurrentPdf',
       (resource?: vscode.Uri) => {
         try {
           const uri = resource || provider.activePreview?.resourceUri;
@@ -490,7 +496,7 @@ export function activate(
 
   context.subscriptions.push(
     vscode.commands.registerCommand(
-      'dipe-paper-reader.batchParsePdfs',
+      'dipe-readex.batchParsePdfs',
       async (resource?: vscode.Uri, resources?: vscode.Uri[]) => {
         const initial =
           resources && resources.length
@@ -575,10 +581,10 @@ async function runBatchParse(initial: vscode.Uri[]): Promise<void> {
   }
 
   const translateAfter =
-    getStoredSettingValue<boolean>("paper-reader.batch.translate") ??
+    getStoredSettingValue<boolean>("readex.batch.translate") ??
     vscode.workspace
       .getConfiguration()
-      .get<boolean>("paper-reader.batch.translate", true);
+      .get<boolean>("readex.batch.translate", true);
   if (!translateAfter || !succeeded.length) {
     return;
   }

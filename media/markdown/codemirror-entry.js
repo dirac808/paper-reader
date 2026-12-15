@@ -115,8 +115,8 @@ const measureMathGlyphHitMap = (node, glyphs) => {
 const diagnosticElement = (node) => {
   if (!(node instanceof Element)) return null;
   const block = node.closest(
-    '.paper-reader-cm-math, .paper-reader-cm-inline-math, .paper-reader-cm-image, ' +
-    '.paper-reader-cm-table, .paper-reader-cm-code-block, .paper-reader-cm-script',
+    '.readex-cm-math, .readex-cm-inline-math, .readex-cm-image, ' +
+    '.readex-cm-table, .readex-cm-code-block, .readex-cm-script',
   );
   const rect = node.getBoundingClientRect();
   return {
@@ -216,7 +216,7 @@ Object.defineProperties(performanceStats, {
     pointerP95: percentile(performanceStats.pointerSamples, 0.95),
   }) },
 });
-window.paperReaderMarkdownPerformance = performanceStats;
+window.readexMarkdownPerformance = performanceStats;
 Object.defineProperty(performanceStats, 'documentText', {
   get: () => view?.state.doc.toString() || '',
 });
@@ -517,12 +517,12 @@ const widgetSourceRange = (node, editorView, from, to) => {
   const source = editorView.state.sliceDoc(from, to);
   let start = from;
   let end = to;
-  if (node.classList.contains('paper-reader-cm-math')) {
+  if (node.classList.contains('readex-cm-math')) {
     const opening = /^\s*(?:\$\$|\\\[)[ \t]*(?:\r?\n)?/.exec(source);
     const closing = /(?:\r?\n[ \t]*)?(?:\$\$|\\\])[ \t]*$/.exec(source);
     if (opening) start += opening[0].length;
     if (closing) end -= closing[0].length;
-  } else if (node.classList.contains('paper-reader-cm-inline-math')) {
+  } else if (node.classList.contains('readex-cm-inline-math')) {
     if (source.startsWith('$')) start += 1;
     if (source.endsWith('$')) end -= 1;
   }
@@ -773,9 +773,9 @@ const activateRange = (node, from, to, event) => {
   const editorView = view || EditorView.findFromDOM(node);
   if (!editorView) return;
   const sourceRange = widgetSourceRange(node, editorView, from, to);
-  const isMath = node.classList.contains('paper-reader-cm-math') ||
-    node.classList.contains('paper-reader-cm-inline-math');
-  const glyphs = isMath ? node.__paperReaderGlyphMap || null : null;
+  const isMath = node.classList.contains('readex-cm-math') ||
+    node.classList.contains('readex-cm-inline-math');
+  const glyphs = isMath ? node.__readexGlyphMap || null : null;
   let closestGlyph = null;
   if (isMath && glyphs) {
     const bounds = node.getBoundingClientRect();
@@ -811,7 +811,7 @@ const activateRange = (node, from, to, event) => {
     sourceOffset = sourceRange.start + (event.clientX < closestGlyph.rect.left + closestGlyph.rect.width / 2
       ? closestGlyph.source.start
       : closestGlyph.source.end);
-  } else if (node.classList.contains('paper-reader-cm-code-block')) {
+  } else if (node.classList.contains('readex-cm-code-block')) {
     const code = node.querySelector('code');
     const raw = editorView.state.sliceDoc(from, to);
     const opening = /^[^\r\n]*(?:\r?\n)/.exec(raw)?.[0].length || 0;
@@ -819,9 +819,9 @@ const activateRange = (node, from, to, event) => {
     sourceOffset = from + opening + (rendered
       ? rendered.offset + (rendered.after ? 1 : 0)
       : 0);
-  } else if (node.classList.contains('paper-reader-cm-table')) {
+  } else if (node.classList.contains('readex-cm-table')) {
     const tableHost = event.target instanceof Element
-      ? event.target.closest('.paper-reader-cm-cell')
+      ? event.target.closest('.readex-cm-cell')
       : null;
     if (tableHost) {
       // The caret lives in the cell, not in the editor. The editor selection is recorded
@@ -917,7 +917,7 @@ const copyFeedbackTimers = new WeakMap();
 const createBlockCopyButton = () => {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'paper-reader-cm-block-copy';
+  button.className = 'readex-cm-block-copy';
   button.title = '复制代码';
   button.setAttribute('aria-label', '复制代码');
   const icon = document.createElement('span');
@@ -939,7 +939,7 @@ const looksLikeMarkdownTable = (text) => {
 
 const flashCopyButton = (button) => {
   if (!button) return;
-  button.classList.add('paper-reader-cm-block-copy--copied');
+  button.classList.add('readex-cm-block-copy--copied');
   button.dataset.copied = 'true';
   const icon = button.querySelector('.codicon');
   if (icon) {
@@ -950,7 +950,7 @@ const flashCopyButton = (button) => {
   if (previous) window.clearTimeout(previous);
   copyFeedbackTimers.set(button, window.setTimeout(() => {
     if (!button.isConnected) return;
-    button.classList.remove('paper-reader-cm-block-copy--copied');
+    button.classList.remove('readex-cm-block-copy--copied');
     delete button.dataset.copied;
     const current = button.querySelector('.codicon');
     if (current) {
@@ -993,13 +993,13 @@ class MathWidget extends WidgetType {
       node.type = 'button';
     }
     node.className = this.displayMode
-      ? 'paper-reader-cm-math'
-      : 'paper-reader-cm-inline-math';
+      ? 'readex-cm-math'
+      : 'readex-cm-inline-math';
     node.dataset.source = this.source;
     node.dataset.from = String(this.from);
     node.dataset.to = String(this.to);
     if (this.displayMode && /\\tag\*?\s*\{/.test(this.source)) {
-      node.classList.add('paper-reader-cm-math--tagged');
+      node.classList.add('readex-cm-math--tagged');
     }
     node.title = 'Click to edit Markdown formula';
     node.setAttribute('aria-label', 'Edit formula source');
@@ -1024,7 +1024,7 @@ class MathWidget extends WidgetType {
       });
     }
     if (node.querySelector('.katex-html')) {
-      node.__paperReaderGlyphMap = mapMathGlyphsToSource(
+      node.__readexGlyphMap = mapMathGlyphsToSource(
         node,
         mathSourceGlyphs(this.source, this.displayMode),
       );
@@ -1032,7 +1032,7 @@ class MathWidget extends WidgetType {
         if (node.isConnected && !mathGlyphHitMaps.has(node)) {
           mathGlyphHitMaps.set(
             node,
-            measureMathGlyphHitMap(node, node.__paperReaderGlyphMap),
+            measureMathGlyphHitMap(node, node.__readexGlyphMap),
           );
         }
       };
@@ -1065,7 +1065,7 @@ class ScriptWidget extends WidgetType {
 
   toDOM() {
     const node = document.createElement(this.kind);
-    node.className = 'paper-reader-cm-script';
+    node.className = 'readex-cm-script';
     node.textContent = this.text;
     node.title = '点击编辑上标/下标源码';
     bindWidgetActivation(node, this.from, this.to);
@@ -1099,7 +1099,7 @@ class CodeBlockWidget extends WidgetType {
 
   toDOM() {
     const node = document.createElement('pre');
-    node.className = 'paper-reader-cm-code-block';
+    node.className = 'readex-cm-code-block';
     const code = document.createElement('code');
     if (this.language) code.className = `language-${this.language}`;
     code.textContent = this.source;
@@ -1144,7 +1144,7 @@ class TableWidget extends WidgetType {
   toDOM() {
     const started = performance.now();
     const node = document.createElement('div');
-    node.className = 'paper-reader-cm-table';
+    node.className = 'readex-cm-table';
     // Deliberately no `title`: a native tooltip would follow the pointer across the whole table
     // and cover the cells, and the rendered table already makes in-place editing obvious.
     const live = this.session;
@@ -1282,21 +1282,21 @@ const bindFramePress = () => {
       // A column resize handle owns its gesture. It has to be handled in this capture phase: the
       // editor's own pointerdown handling on the content element runs before anything bound on the
       // handle, so a listener there would never see the press.
-      const resizeHandle = target.closest('.paper-reader-cm-col-resize');
+      const resizeHandle = target.closest('.readex-cm-col-resize');
       if (resizeHandle) {
         event.preventDefault();
         event.stopPropagation();
         if (type === 'pointerdown') {
-          const session = sessionForTableElement(resizeHandle.closest('.paper-reader-cm-table'));
+          const session = sessionForTableElement(resizeHandle.closest('.readex-cm-table'));
           const boundary = Number(resizeHandle.dataset.columnIndex);
           if (session && Number.isFinite(boundary)) startColumnResize(event, session, boundary);
         }
         return;
       }
-      if (!target.closest('.paper-reader-cm-table')) return;
-      if (target.closest('.paper-reader-cm-cell') ||
-        target.closest('.paper-reader-cm-table-control') ||
-        target.closest('.paper-reader-cm-block-copy')) return;
+      if (!target.closest('.readex-cm-table')) return;
+      if (target.closest('.readex-cm-cell') ||
+        target.closest('.readex-cm-table-control') ||
+        target.closest('.readex-cm-block-copy')) return;
       event.preventDefault();
       event.stopPropagation();
     }, true);
@@ -1312,7 +1312,7 @@ const stretchTableCells = (table) => {
   const rows = [...table.querySelectorAll('tr')];
   const hosts = [];
   for (const row of rows) {
-    const rowHosts = [...row.querySelectorAll('.paper-reader-cm-cell')];
+    const rowHosts = [...row.querySelectorAll('.readex-cm-cell')];
     for (const host of rowHosts) {
       host.style.minHeight = '';
       hosts.push(host);
@@ -1322,7 +1322,7 @@ const stretchTableCells = (table) => {
   for (const row of rows) {
     const height = Math.round(row.getBoundingClientRect().height);
     if (!height) continue;
-    for (const host of row.querySelectorAll('.paper-reader-cm-cell')) {
+    for (const host of row.querySelectorAll('.readex-cm-cell')) {
       host.style.minHeight = `${height}px`;
     }
   }
@@ -1344,7 +1344,7 @@ const observeTableGeometry = (node, session) => {
 
 const buildCellContent = (text, rowIndex, columnIndex) => {
   const host = document.createElement('div');
-  host.className = 'paper-reader-cm-cell';
+  host.className = 'readex-cm-cell';
   host.spellcheck = false;
   host.dataset.rowIndex = String(rowIndex);
   host.dataset.columnIndex = String(columnIndex);
@@ -1355,14 +1355,14 @@ const buildCellContent = (text, rowIndex, columnIndex) => {
   return host;
 };
 
-const tableCellHosts = (table) => [...(table?.querySelectorAll('.paper-reader-cm-cell') || [])];
+const tableCellHosts = (table) => [...(table?.querySelectorAll('.readex-cm-cell') || [])];
 
 const cellHostAt = (table, rowIndex, columnIndex) =>
   table?.querySelector(
-    `.paper-reader-cm-cell[data-row-index="${rowIndex}"][data-column-index="${columnIndex}"]`,
+    `.readex-cm-cell[data-row-index="${rowIndex}"][data-column-index="${columnIndex}"]`,
   ) || null;
 
-const findCellHost = (target) => (target instanceof Element ? target.closest('.paper-reader-cm-cell') : null);
+const findCellHost = (target) => (target instanceof Element ? target.closest('.readex-cm-cell') : null);
 
 const offsetWithinCell = (host, node, offset) => {
   if (!host.contains(node)) return null;
@@ -1442,7 +1442,7 @@ const renderCellTokens = (parent, tokens) => {
     }
     if (token.kind === 'math') {
       const node = document.createElement('span');
-      node.className = 'paper-reader-cm-cell-math';
+      node.className = 'readex-cm-cell-math';
       // Atomic for the caret: a press anywhere on the formula maps to one of its two ends, not
       // into the middle of the rendered markup.
       node.dataset.srcFrom = String(token.from);
@@ -1726,7 +1726,7 @@ const replaceTableInDocument = (session, model) => {
 // instead of trusting a cached reference, so a stale session can never leave the view
 // showing the previous shape.
 const rebuildSessionTable = (session, model, from, to) => {
-  const mounted = session.element?.closest?.('.paper-reader-cm-table') ||
+  const mounted = session.element?.closest?.('.readex-cm-table') ||
     (session.node?.isConnected ? session.node : null);
   if (!mounted) return null;
   const previous = mounted.querySelector('table');
@@ -1753,8 +1753,8 @@ const attachTableHandlers = (table, session) => {
   attachTableControls(table, session);
   // Re-binding the controls is safe and required after a rebuild, but these cell handlers must
   // be attached exactly once per element.
-  if (table.dataset.paperReaderHandlers === 'bound') return;
-  table.dataset.paperReaderHandlers = 'bound';
+  if (table.dataset.readexHandlers === 'bound') return;
+  table.dataset.readexHandlers = 'bound';
   table.addEventListener('focusin', () => {
     if (session) session.focused = true;
   });
@@ -1949,7 +1949,7 @@ const tableDomMatchesSessionModel = (session, model) => {
   const rows = session.element.querySelectorAll('tr');
   if (rows.length !== pads.length) return false;
   for (let rowIndex = 0; rowIndex < pads.length; rowIndex += 1) {
-    const hosts = rows[rowIndex].querySelectorAll('.paper-reader-cm-cell');
+    const hosts = rows[rowIndex].querySelectorAll('.readex-cm-cell');
     if (hosts.length !== pads[rowIndex].length) return false;
     for (let columnIndex = 0; columnIndex < pads[rowIndex].length; columnIndex += 1) {
       if (cellModelText(hosts[columnIndex]) !== String(pads[rowIndex][columnIndex] ?? '')) {
@@ -1975,7 +1975,7 @@ const TABLE_CONTROL_ACTIONS = {
 const buildTableControlButton = (action, index, glyph, title) => {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'paper-reader-cm-table-control';
+  button.className = 'readex-cm-table-control';
   button.dataset.tableAction = action;
   button.dataset.tableIndex = String(index);
   button.title = title;
@@ -1990,10 +1990,10 @@ const showTableControls = (session, buttons) => {
   const next = Array.isArray(buttons) ? buttons.filter(Boolean) : [];
   // Clear from the DOM instead of a cached reference: the table DOM is rebuilt on
   // structural edits, which would otherwise leave the previous buttons painted.
-  document.querySelectorAll('.paper-reader-cm-table-control--visible').forEach((visible) => {
-    if (!next.includes(visible)) visible.classList.remove('paper-reader-cm-table-control--visible');
+  document.querySelectorAll('.readex-cm-table-control--visible').forEach((visible) => {
+    if (!next.includes(visible)) visible.classList.remove('readex-cm-table-control--visible');
   });
-  next.forEach((button) => button.classList.add('paper-reader-cm-table-control--visible'));
+  next.forEach((button) => button.classList.add('readex-cm-table-control--visible'));
   // The session list is what the "pointer is travelling to a revealed control" check reads,
   // so it must never describe buttons that are no longer on screen.
   session.visibleControls = next;
@@ -2027,11 +2027,11 @@ const startColumnResize = (event, session, boundaryIndex) => {
   if (event.button !== 0 || !view || !session) return;
   event.preventDefault();
   event.stopPropagation();
-  const handle = event.target?.closest?.('.paper-reader-cm-col-resize') || null;
-  handle?.classList.add('paper-reader-cm-col-resize--active');
+  const handle = event.target?.closest?.('.readex-cm-col-resize') || null;
+  handle?.classList.add('readex-cm-col-resize--active');
   const table = session.element ||
     session.node?.querySelector?.('table') ||
-    document.querySelector('.paper-reader-cm-table table');
+    document.querySelector('.readex-cm-table table');
   if (!table) return;
   const cols = [...table.querySelectorAll('colgroup col')];
   const headers = [...table.querySelectorAll('thead th')];
@@ -2063,7 +2063,7 @@ const startColumnResize = (event, session, boundaryIndex) => {
   const finish = () => {
     window.removeEventListener('pointermove', move, true);
     window.removeEventListener('pointerup', finish, true);
-    handle?.classList.remove('paper-reader-cm-col-resize--active');
+    handle?.classList.remove('readex-cm-col-resize--active');
     const finalWidths = headers.map((th) => th.getBoundingClientRect().width);
     const total = finalWidths.reduce((sum, width) => sum + width, 0);
     if (!total) return;
@@ -2102,7 +2102,7 @@ const attachTableControls = (table, session) => {
     session.controlLayer.parentNode.removeChild(session.controlLayer);
   }
   const layer = document.createElement('div');
-  layer.className = 'paper-reader-cm-table-controls';
+  layer.className = 'readex-cm-table-controls';
   layer.setAttribute('aria-hidden', 'true');
   session.controlLayer = layer;
 
@@ -2147,7 +2147,7 @@ const attachTableControls = (table, session) => {
     }
     return session.element || table;
   };
-  const liveHeaderCells = () => [...mountedTable().querySelectorAll('thead th .paper-reader-cm-cell')];
+  const liveHeaderCells = () => [...mountedTable().querySelectorAll('thead th .readex-cm-cell')];
   const liveBodyRows = () => [...mountedTable().querySelectorAll('tbody tr')];
   const tableRows = () => liveBodyRows().length;
 
@@ -2169,7 +2169,7 @@ const attachTableControls = (table, session) => {
   const resizeHandles = [];
   for (let index = 0; index < columns - 1; index += 1) {
     const handle = document.createElement('div');
-    handle.className = 'paper-reader-cm-col-resize';
+    handle.className = 'readex-cm-col-resize';
     handle.dataset.columnIndex = String(index);
     handle.setAttribute('title', '拖动调整列宽');
     handle.setAttribute('aria-label', `Resize column ${index + 1}`);
@@ -2497,7 +2497,7 @@ const bindTableControlActivation = (editorView) => {
     if (!(target instanceof Element)) return false;
     const button = target.closest('button[data-table-action]');
     if (!button || !editorView.dom.contains(button)) return false;
-    const wrapper = button.closest('.paper-reader-cm-table');
+    const wrapper = button.closest('.readex-cm-table');
     const session = wrapper ? sessionForTableElement(wrapper) : tableSession;
     if (!session) return false;
     event.preventDefault();
@@ -2527,7 +2527,7 @@ const bindTableControlActivation = (editorView) => {
     if (!(target instanceof Element)) return;
     const button = target.closest('button[data-table-action]');
     if (!button || !editorView.dom.contains(button)) return;
-    const wrapper = button.closest('.paper-reader-cm-table');
+    const wrapper = button.closest('.readex-cm-table');
     const session = wrapper ? sessionForTableElement(wrapper) : tableSession;
     if (!session) return;
     event.preventDefault();
@@ -2600,7 +2600,7 @@ class ImageWidget extends WidgetType {
   toDOM() {
     const node = document.createElement('button');
     node.type = 'button';
-    node.className = 'paper-reader-cm-image';
+    node.className = 'readex-cm-image';
     node.title = 'Click to edit Markdown image';
     const image = document.createElement('img');
     image.alt = this.alt;
@@ -2646,7 +2646,7 @@ class NoteAnchorWidget extends WidgetType {
   toDOM() {
     const node = document.createElement('button');
     node.type = 'button';
-    node.className = 'paper-reader-cm-note-anchor';
+    node.className = 'readex-cm-note-anchor';
     const count = this.annotations.length;
     node.title = count === 1 ? 'Open note' : `Open ${count} notes`;
     node.setAttribute('aria-label', node.title);
@@ -2656,7 +2656,7 @@ class NoteAnchorWidget extends WidgetType {
     node.appendChild(icon);
     if (count > 1) {
       const badge = document.createElement('span');
-      badge.className = 'paper-reader-cm-note-count';
+      badge.className = 'readex-cm-note-count';
       badge.textContent = String(count);
       node.appendChild(badge);
     }
@@ -3182,7 +3182,7 @@ const buildVisibleDecorations = (view) => {
     for (let lineNumber = firstLine.number; lineNumber <= lastLine.number; lineNumber += 1) {
       const line = view.state.doc.line(lineNumber);
       decorations.push(Decoration.line({
-        attributes: { 'data-paper-reader-line-from': String(line.from) },
+        attributes: { 'data-readex-line-from': String(line.from) },
       }).range(line.from));
     }
     tree.iterate({
@@ -3194,7 +3194,7 @@ const buildVisibleDecorations = (view) => {
           linkState = { resolved, node };
           if (resolved) {
             decorations.push(Decoration.mark({
-              class: 'paper-reader-cm-link',
+              class: 'readex-cm-link',
             }).range(node.from, node.to));
           }
           return;
@@ -3214,13 +3214,13 @@ const buildVisibleDecorations = (view) => {
           if (!marker) return;
           const level = marker[1].length;
           decorations.push(Decoration.line({
-            class: `paper-reader-cm-heading-${level}`,
+            class: `readex-cm-heading-${level}`,
           }).range(line.from));
           return;
         }
         if (node.name === 'InlineCode') {
           decorations.push(Decoration.mark({
-            class: 'paper-reader-cm-inline-code-source',
+            class: 'readex-cm-inline-code-source',
           }).range(node.from, node.to));
           return;
         }
@@ -3231,7 +3231,7 @@ const buildVisibleDecorations = (view) => {
         if (linkState && linkState.resolved && node.name === 'LinkLabel') {
           if (!cursorInside(linkState.node)) {
             decorations.push(Decoration.mark({
-              class: 'paper-reader-cm-mark-hidden',
+              class: 'readex-cm-mark-hidden',
             }).range(node.from, node.to));
           }
           return;
@@ -3246,7 +3246,7 @@ const buildVisibleDecorations = (view) => {
           )) return;
           if (!cursorInside(parent)) {
             decorations.push(Decoration.mark({
-              class: 'paper-reader-cm-mark-hidden',
+              class: 'readex-cm-mark-hidden',
             }).range(node.from, node.to));
           }
         }
@@ -3272,10 +3272,10 @@ const buildVisibleDecorations = (view) => {
       }
       if (inlineCode) continue;
       decorations.push(Decoration.mark({
-        class: 'paper-reader-cm-mark-hidden',
+        class: 'readex-cm-mark-hidden',
       }).range(from, from + 2));
       decorations.push(Decoration.mark({
-        class: 'paper-reader-cm-mark-hidden',
+        class: 'readex-cm-mark-hidden',
       }).range(to - 2, to));
     }
 
@@ -3320,7 +3320,7 @@ const buildVisibleDecorations = (view) => {
       continue;
     }
     decorations.push(
-      Decoration.mark({ class: 'paper-reader-cm-note-highlight' }).range(
+      Decoration.mark({ class: 'readex-cm-note-highlight' }).range(
         annotation.from,
         annotation.to,
       ),
@@ -3355,10 +3355,10 @@ const syncRenderedBlockRanges = (editorView, update) => {
   if (!update.docChanged) return;
   const blocks = editorView.state.field(documentBlockPreview).blocks;
   const widgetTypes = [
-    ['.paper-reader-cm-table', 'table'],
-    ['.paper-reader-cm-math', 'math'],
-    ['.paper-reader-cm-image', 'image'],
-    ['.paper-reader-cm-code-block', 'code'],
+    ['.readex-cm-table', 'table'],
+    ['.readex-cm-math', 'math'],
+    ['.readex-cm-image', 'image'],
+    ['.readex-cm-code-block', 'code'],
   ];
   for (const [selector, type] of widgetTypes) {
     for (const element of editorView.contentDOM.querySelectorAll(selector)) {
@@ -3479,13 +3479,13 @@ const livePreview = ViewPlugin.fromClass(
   { decorations: (value) => value.decorations },
 );
 
-const root = document.getElementById('paper-reader-editor');
-const toolbar = document.getElementById('paper-reader-toolbar');
+const root = document.getElementById('readex-editor');
+const toolbar = document.getElementById('readex-toolbar');
 
 // 工具栏收起 / 展开：收起后整条消失，只留最右侧的按钮，按钮图标变成向下的箭头。
-const shell = document.getElementById('paper-reader-shell');
-const toolbarToggle = document.getElementById('paper-reader-toolbar-toggle');
-const TOOLBAR_COLLAPSED_KEY = 'paper-reader-toolbar-collapsed';
+const shell = document.getElementById('readex-shell');
+const toolbarToggle = document.getElementById('readex-toolbar-toggle');
+const TOOLBAR_COLLAPSED_KEY = 'readex-toolbar-collapsed';
 
 function applyToolbarCollapsed(collapsed) {
   if (!shell || !toolbarToggle) return;
@@ -3499,8 +3499,8 @@ function applyToolbarCollapsed(collapsed) {
     icon.classList.toggle('codicon-chevron-down', collapsed);
   }
   if (collapsed) {
-    document.getElementById('paper-reader-font-panel')?.setAttribute('hidden', '');
-    document.getElementById('paper-reader-table-panel')?.setAttribute('hidden', '');
+    document.getElementById('readex-font-panel')?.setAttribute('hidden', '');
+    document.getElementById('readex-table-panel')?.setAttribute('hidden', '');
   }
 }
 
@@ -3522,10 +3522,10 @@ if (shell && toolbarToggle) {
     applyToolbarCollapsed(collapsed);
   });
 }
-const outline = document.getElementById('paper-reader-outline');
-const menu = document.getElementById('paper-reader-context-menu');
-const fontPanel = document.getElementById('paper-reader-font-panel');
-const tablePanel = document.getElementById('paper-reader-table-panel');
+const outline = document.getElementById('readex-outline');
+const menu = document.getElementById('readex-context-menu');
+const fontPanel = document.getElementById('readex-font-panel');
+const tablePanel = document.getElementById('readex-table-panel');
 const defaultFontSizes = { body: 14, inlineMath: 15, displayMath: 18 };
 let view;
 let applyingHostUpdate = false;
@@ -3554,15 +3554,15 @@ const normalizeFontSizes = (value = {}) => {
 const applyFontSizes = (value) => {
   fontSizes = normalizeFontSizes(value);
   document.documentElement.style.setProperty(
-    '--paper-reader-body-font-size',
+    '--readex-body-font-size',
     `${fontSizes.body}px`,
   );
   document.documentElement.style.setProperty(
-    '--paper-reader-inline-math-font-size',
+    '--readex-inline-math-font-size',
     `${fontSizes.inlineMath}px`,
   );
   document.documentElement.style.setProperty(
-    '--paper-reader-display-math-font-size',
+    '--readex-display-math-font-size',
     `${fontSizes.displayMath}px`,
   );
   fontPanel?.querySelectorAll('input[data-font-size]').forEach((input) => {
@@ -3574,7 +3574,7 @@ const applyFontSizes = (value) => {
 const defaultFontFamily = '-apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", system-ui, "Ubuntu", "Droid Sans", sans-serif';
 const applyFontFamily = (value) => {
   const family = typeof value === 'string' && value.trim() ? value.trim() : defaultFontFamily;
-  document.documentElement.style.setProperty('--paper-reader-md-font-family', family);
+  document.documentElement.style.setProperty('--readex-md-font-family', family);
 };
 
 const saveFontSizes = (immediate = false) => {
@@ -3765,7 +3765,7 @@ const renderOutline = () => {
     if (!match) continue;
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'paper-reader-outline-item';
+    button.className = 'readex-outline-item';
     button.dataset.level = String(match[1].length);
     button.textContent = match[2].replace(/[*_`~\[\]]/g, '').trim();
     button.title = button.textContent;
@@ -3883,8 +3883,8 @@ tablePanel?.addEventListener('click', (event) => {
 });
 
 const createView = (payload) => {
-  window.paperReaderMarkdownVersion = payload.extensionVersion || 'unknown';
-  document.documentElement.dataset.paperReaderVersion = window.paperReaderMarkdownVersion;
+  window.readexMarkdownVersion = payload.extensionVersion || 'unknown';
+  document.documentElement.dataset.readexVersion = window.readexMarkdownVersion;
   applyFontSizes(payload.config?.fontSizes);
   applyFontFamily(payload.config?.fontFamily);
   const shortcut = (command) => () => {
@@ -3977,11 +3977,11 @@ const createView = (payload) => {
   });
   bindTableControlActivation(view);
   const blockCopyButtonFromEvent = (event) => (
-    event.target instanceof Element ? event.target.closest('.paper-reader-cm-block-copy') : null
+    event.target instanceof Element ? event.target.closest('.readex-cm-block-copy') : null
   );
   const copyBlockSource = (button) => {
     if (!view) return;
-    const host = button.closest('.paper-reader-cm-math, .paper-reader-cm-table');
+    const host = button.closest('.readex-cm-math, .readex-cm-table');
     if (!host) return;
     const from = Number(host.dataset.from);
     const to = Number(host.dataset.to);
@@ -4026,7 +4026,7 @@ const createView = (payload) => {
   // block updates used to hide them behind the old widget). Normalize blank-line separation
   // when a table block is pasted on a line boundary; leave normal text paste to CodeMirror.
   view.dom.addEventListener('paste', (event) => {
-    if (event.target instanceof Element && event.target.closest('.paper-reader-cm-cell')) return;
+    if (event.target instanceof Element && event.target.closest('.readex-cm-cell')) return;
     // Windows clipboard text commonly arrives with CRLF; CodeMirror change specs use LF-only
     // text, and dispatching CRLF throws away the whole paste.
     const text = (event.clipboardData?.getData('text/plain') || '').replace(/\r\n?/g, '\n');
@@ -4083,7 +4083,7 @@ const createView = (payload) => {
     if (!last || last.type === 'inlineMath' || last.to !== state.doc.length) return null;
     if (state.doc.length === 0 || state.sliceDoc(state.doc.length - 1) === '\n') return null;
     const element = [...editorView.contentDOM.querySelectorAll(
-      '.paper-reader-cm-math, .paper-reader-cm-image, .paper-reader-cm-table, .paper-reader-cm-code-block',
+      '.readex-cm-math, .readex-cm-image, .readex-cm-table, .readex-cm-code-block',
     )].find((candidate) =>
       Number(candidate.dataset.from) === last.from && Number(candidate.dataset.to) === last.to);
     if (!element || event.clientY <= element.getBoundingClientRect().bottom) return null;
@@ -4097,10 +4097,13 @@ const createView = (payload) => {
 
   const beginPointerGesture = (event, pointerId = event.pointerId ?? 'mouse') => {
     const target = event.target instanceof Element ? event.target : null;
+    // Note anchors are real buttons inside the editor; let their own click handler open the note.
+    // Treating them as a document click would swallow the event and only move the caret.
+    if (target?.closest('.readex-cm-note-anchor')) return;
     const widgetNode = target?.closest(
-      '.paper-reader-cm-math, .paper-reader-cm-inline-math, ' +
-      '.paper-reader-cm-image, .paper-reader-cm-table, ' +
-      '.paper-reader-cm-code-block, .paper-reader-cm-script',
+      '.readex-cm-math, .readex-cm-inline-math, ' +
+      '.readex-cm-image, .readex-cm-table, ' +
+      '.readex-cm-code-block, .readex-cm-script',
     );
     const isCompatibilityMouseEvent = event.type === 'mousedown' &&
       pointerGesture && pointerGesture.pointerId !== 'mouse' &&
@@ -4133,7 +4136,7 @@ const createView = (payload) => {
     const to = Number(node.dataset.to);
     if (!Number.isFinite(from) || !Number.isFinite(to)) return;
     const tableCell = event.target instanceof Element
-      ? event.target.closest('.paper-reader-cm-cell')
+      ? event.target.closest('.readex-cm-cell')
       : null;
     if (tableCell) {
       // Leave the cell mousedown alone so the browser can place and drag the caret inside
@@ -4196,6 +4199,7 @@ const createView = (payload) => {
   view.dom.addEventListener('pointercancel', () => { pointerGesture = null; }, true);
   view.dom.addEventListener('click', (event) => {
     if (event.button !== 0 || !(event.target instanceof Element)) return;
+    if (event.target.closest('.readex-cm-note-anchor')) return;
     // A source mousedown can be retargeted to a freshly mounted preview widget
     // before click dispatch. The frozen source position owns that gesture.
     if (Number.isInteger(pointerGesture?.sourcePosition)) return;
@@ -4210,6 +4214,7 @@ const createView = (payload) => {
     activateRange(node, from, to, event);
   }, true);
   view.dom.addEventListener('click', (event) => {
+    if (event.target instanceof Element && event.target.closest('.readex-cm-note-anchor')) return;
     const dragged = pointerGesture?.dragged || false;
     const pointerPosition = pointerGesture?.sourcePosition;
     pointerGesture = null;
@@ -4364,14 +4369,14 @@ Object.defineProperties(performanceStats, {
   },
   tableCells: {
     get: () => {
-      const host = document.querySelector('.paper-reader-cm-table');
+      const host = document.querySelector('.readex-cm-table');
       if (!host) return [];
       return [...host.querySelectorAll('tr')].map((row) =>
-        [...row.querySelectorAll('.paper-reader-cm-cell')].map((cell) => cell.textContent));
+        [...row.querySelectorAll('.readex-cm-cell')].map((cell) => cell.textContent));
     },
   },
   tableControlCount: {
-    get: () => document.querySelectorAll('.paper-reader-cm-table-controls [data-table-action]').length,
+    get: () => document.querySelectorAll('.readex-cm-table-controls [data-table-action]').length,
   },
   tableSessionState: {
     get: () => (tableSession ? {
@@ -4388,7 +4393,7 @@ Object.defineProperties(performanceStats, {
   },
   tableCellAt: {
     value: (rowIndex, columnIndex) =>
-      cellHostAt(document.querySelector('.paper-reader-cm-table'), rowIndex, columnIndex),
+      cellHostAt(document.querySelector('.readex-cm-table'), rowIndex, columnIndex),
   },
   editTableSource: {
     value: () => editTableSource(),
@@ -4400,7 +4405,7 @@ Object.defineProperties(performanceStats, {
     },
   },
   tableControls: {
-    get: () => [...document.querySelectorAll('.paper-reader-cm-table-controls [data-table-action]')]
+    get: () => [...document.querySelectorAll('.readex-cm-table-controls [data-table-action]')]
       .map((button) => ({
         action: button.dataset.tableAction,
         index: button.dataset.tableIndex,
@@ -4421,16 +4426,16 @@ Object.defineProperties(performanceStats, {
   },
   visibleTableControl: {
     get: () => {
-      const button = document.querySelector('.paper-reader-cm-table-control--visible');
+      const button = document.querySelector('.readex-cm-table-control--visible');
       return button ? button.dataset.tableAction : null;
     },
   },
   visibleTableControls: {
-    get: () => [...document.querySelectorAll('.paper-reader-cm-table-control--visible')]
+    get: () => [...document.querySelectorAll('.readex-cm-table-control--visible')]
       .map((button) => `${button.dataset.tableAction}:${button.dataset.tableIndex}`),
   },
   tableControlRects: {
-    get: () => [...document.querySelectorAll('.paper-reader-cm-table-control')].map((button) => {
+    get: () => [...document.querySelectorAll('.readex-cm-table-control')].map((button) => {
       const rect = button.getBoundingClientRect();
       return {
         id: `${button.dataset.tableAction}:${button.dataset.tableIndex}`,
@@ -4463,9 +4468,9 @@ Object.defineProperties(performanceStats, {
     value: () => {
       const session = tableSession;
       if (!session) return [];
-      const table = document.querySelector('.paper-reader-cm-table table') || session.element;
+      const table = document.querySelector('.readex-cm-table table') || session.element;
       if (!table) return [];
-      const headers = [...table.querySelectorAll('thead th .paper-reader-cm-cell')];
+      const headers = [...table.querySelectorAll('thead th .readex-cm-cell')];
       const rows = [...table.querySelectorAll('tbody tr')];
       const points = [];
       rows.forEach((row, index) => {

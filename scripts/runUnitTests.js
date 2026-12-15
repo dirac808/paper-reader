@@ -147,7 +147,7 @@ async function testMaximumTranslationConcurrency() {
 async function testMinerUOriginalMarkdownCache() {
   const { testingHooks } = require("../out/src/paperTranslation");
   const tempRoot = fs.mkdtempSync(
-    path.join(os.tmpdir(), "paper-reader-cache-test-")
+    path.join(os.tmpdir(), "readex-cache-test-")
   );
   const pdfPath = path.join(tempRoot, "paper.pdf");
   fs.writeFileSync(pdfPath, "pdf v1");
@@ -183,7 +183,7 @@ async function testRemoteMinerUHealthAndUrlSafety() {
     /http/
   );
 
-  const extractionRoot = path.resolve(os.tmpdir(), "paper-reader-zip-root");
+  const extractionRoot = path.resolve(os.tmpdir(), "readex-zip-root");
   assert.strictEqual(
     testingHooks.safeArchiveTarget(extractionRoot, "paper/images/figure.png"),
     path.join(extractionRoot, "paper", "images", "figure.png")
@@ -230,7 +230,7 @@ async function testRemoteMinerUHealthAndUrlSafety() {
 async function testMarkdownAnnotationStore() {
   const { NoteStore } = require("../out/src/noteStore");
   const tempRoot = fs.mkdtempSync(
-    path.join(os.tmpdir(), "paper-reader-md-note-test-")
+    path.join(os.tmpdir(), "readex-md-note-test-")
   );
   const originalWorkspaceFolders = module.require("vscode").workspace
     .workspaceFolders;

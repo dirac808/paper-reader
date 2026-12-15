@@ -3,7 +3,7 @@
 This document is the checklist for publishing Readex. The repository side is ready; only the
 account steps need a human, because they are tied to a Microsoft identity and cannot be automated.
 
-Extension ID: `dirac808.paper-reader`
+Extension ID: `dirac808.readex`
 
 ## What the repository already provides
 
@@ -51,8 +51,8 @@ npx vsce publish
 Marketplace URL. Verify afterwards:
 
 ```powershell
-code --install-extension dirac808.paper-reader --force
-npx vsce show dirac808.paper-reader
+code --install-extension dirac808.readex --force
+npx vsce show dirac808.readex
 ```
 
 ## Later releases

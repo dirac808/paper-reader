@@ -10,13 +10,13 @@ type PdfWebviewStatus =
   | { state: 'ready'; pagesCount: number }
   | { state: 'error'; details: string };
 
-const EXTENSION_ID = 'dirac808.paper-reader';
+const EXTENSION_ID = 'dirac808.readex';
 const EXPECTED_COMMANDS = [
-  'dipe-paper-reader.openPdf',
-  'dipe-paper-reader.openMarkdownWysiwyg',
-  'dipe-paper-reader.sendSelectionToCodex',
-  'dipe-paper-reader.translateCurrentPdf',
-  'dipe-paper-reader.openConfiguration',
+  'dipe-readex.openPdf',
+  'dipe-readex.openMarkdownWysiwyg',
+  'dipe-readex.sendSelectionToCodex',
+  'dipe-readex.translateCurrentPdf',
+  'dipe-readex.openConfiguration',
 ];
 const REQUIRED_RUNTIME_ASSETS = [
   'lib/build/pdf.worker.js',
@@ -46,7 +46,7 @@ async function waitForPdfWebview(
   let lastStatus: PdfWebviewStatus | undefined;
   while (Date.now() < deadline) {
     lastStatus = await vscode.commands.executeCommand<PdfWebviewStatus>(
-      'dipe-paper-reader._getPdfWebviewStatus',
+      'dipe-readex._getPdfWebviewStatus',
       resource
     );
     if (lastStatus?.state === 'ready' || lastStatus?.state === 'error') {
@@ -110,7 +110,7 @@ suite('Readex extension integration', () => {
 
   test('opens the repository PDF in the Readex custom editor', async function () {
     this.timeout(20_000);
-    const pdfPath = process.env.PAPER_READER_TEST_PDF;
+    const pdfPath = process.env.READEX_TEST_PDF;
     assert.ok(
       pdfPath && fs.existsSync(pdfPath),
       `Missing test PDF: ${pdfPath}`
@@ -120,7 +120,7 @@ suite('Readex extension integration', () => {
     await vscode.commands.executeCommand(
       'vscode.openWith',
       pdfUri,
-      'dipe.paperReader',
+      'dipe.readex',
       vscode.ViewColumn.Active
     );
     const webviewStatus = await waitForPdfWebview(pdfUri, 15_000);
@@ -152,7 +152,7 @@ suite('Readex extension integration', () => {
   test('opens and edits Markdown in the Readex custom editor', async function () {
     this.timeout(20_000);
     const directory = await fs.promises.mkdtemp(
-      path.join(os.tmpdir(), 'paper-reader-integration-')
+      path.join(os.tmpdir(), 'readex-integration-')
     );
     const markdownPath = path.join(directory, 'integration.md');
     await fs.promises.writeFile(
@@ -165,7 +165,7 @@ suite('Readex extension integration', () => {
       await vscode.commands.executeCommand(
         'vscode.openWith',
         vscode.Uri.file(markdownPath),
-        'paper-reader.markdownEditor',
+        'readex.markdownEditor',
         vscode.ViewColumn.Active
       );
       await delay(1500);
@@ -192,7 +192,7 @@ suite('Readex extension integration', () => {
   test('opens note Markdown with the Readex custom editor', async function () {
     this.timeout(20_000);
     const directory = await fs.promises.mkdtemp(
-      path.join(os.tmpdir(), 'paper-reader-note-integration-')
+      path.join(os.tmpdir(), 'readex-note-integration-')
     );
     const notePath = path.join(directory, 'note.md');
     const noteUri = vscode.Uri.file(notePath);
@@ -227,7 +227,7 @@ suite('Readex extension integration', () => {
       assert.ok(noteTab, 'Readex note tab did not open.');
       assert.strictEqual(
         (noteTab.input as { viewType?: string }).viewType,
-        'paper-reader.markdownEditor'
+        'readex.markdownEditor'
       );
     } finally {
       await closeAllEditors();

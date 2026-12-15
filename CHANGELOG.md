@@ -1,6 +1,13 @@
 # Changelog
 
-## 1.9.21 (2026/12/15)
+## 1.9.22 (2026/12/15)
+
+- Renamed the extension identity everywhere to Readex: package name and extension ID (dirac808.readex), setting keys (
+eadex.*), command IDs (dipe-readex.*), view and custom-editor IDs, CSS class/DOM IDs, default output directory (
+eadex-output), storage file names, environment variables (READEX_*), translation placeholder prefixes, SVG asset name, tests and documentation.
+- Added automatic upgrade migration: on activation the extension copies the legacy globalStorage (including dipe-notes.sqlite3) to the new extension storage and converts legacy stored settings, migrates and removes old VS Code settings keys, updates prompt placeholders and output-directory default values, and rewrites workbench.editorAssociations entries to the new view types. The extension now activates on onStartupFinished so this migration runs even before an editor is opened. Old installations (dirac808.paper-reader) should be uninstalled after upgrading.
+- Fixed markdown note anchors not opening. Clicking a note anchor was captured by the editor's document click handler (moved the caret and swallowed the click), so the note button's own click listener never ran. The pointer/click handlers now skip note anchors, letting them emit openMarkdownAnnotationNote; added a Chrome regression test.
+- Tests updated for the renamed IDs/CSS hooks and the note-anchor regression.## 1.9.21 (2026/12/15)
 
 - Renamed the extension display name and user-visible labels from Paper Reader to Readex: the Extensions panel name, activity-bar view title, configuration page title, command palette labels, custom editor names, webview panel titles, notifications, diagnostics output channel, README and notices.
 - Compatibility: the extension ID stays `dirac808.paper-reader`; setting keys (`paper-reader.*`), command IDs, custom-editor/view IDs, storage paths and environment variables are unchanged, so existing installs, settings, keybindings and notes continue to work.
