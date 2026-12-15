@@ -1716,7 +1716,8 @@ const replaceTableInDocument = (session, model) => {
 // instead of trusting a cached reference, so a stale session can never leave the view
 // showing the previous shape.
 const rebuildSessionTable = (session, model, from, to) => {
-  const mounted = document.querySelector('.paper-reader-cm-table');
+  const mounted = session.element?.closest?.('.paper-reader-cm-table') ||
+    (session.node?.isConnected ? session.node : null);
   if (!mounted) return null;
   const previous = mounted.querySelector('table');
   const rebuilt = buildTableElement(model, session, from, to);
@@ -2018,7 +2019,8 @@ const startColumnResize = (event, session, boundaryIndex) => {
   event.stopPropagation();
   const handle = event.target?.closest?.('.paper-reader-cm-col-resize') || null;
   handle?.classList.add('paper-reader-cm-col-resize--active');
-  const table = session.node?.querySelector?.('table') ||
+  const table = session.element ||
+    session.node?.querySelector?.('table') ||
     document.querySelector('.paper-reader-cm-table table');
   if (!table) return;
   const cols = [...table.querySelectorAll('colgroup col')];
@@ -2122,15 +2124,18 @@ const attachTableControls = (table, session) => {
   // its tallest cell, so anchoring to the first cell puts the controls in the wrong place as
   // soon as any other column wraps onto a second line.
   const mountedTable = () => {
+    // Scope every measurement and layout pass to this session's own table. With more than one
+    // table in the document, a global query returns the first table, which puts the second
+    // table's controls at the first table's coordinates (so they never appear near it).
     const candidates = [
-      ...document.querySelectorAll('.paper-reader-cm-table table'),
+      session.element,
       session.node?.querySelector?.('table'),
       table,
     ];
     for (const candidate of candidates) {
       if (candidate && candidate.isConnected) return candidate;
     }
-    return table;
+    return session.element || table;
   };
   const liveHeaderCells = () => [...mountedTable().querySelectorAll('thead th .paper-reader-cm-cell')];
   const liveBodyRows = () => [...mountedTable().querySelectorAll('tbody tr')];
@@ -2262,7 +2267,7 @@ const attachTableControls = (table, session) => {
       const emptyTableRect = emptyTableRow ? emptyTableRow.getBoundingClientRect() : null;
       if (emptyTableRect) {
         place(controls.get('appendRow:0'), rowLaneX(emptyTableRect), emptyTableRect.bottom + CONTROL_SIZE + 8, 'row-junction-0');
-        place(controls.get('deleteTable:0'), emptyTableRect.right + CONTROL_SIZE + 6, emptyTableRect.top, 'deleteTable:0');
+        place(controls.get('deleteTable:0'), rowLaneX(emptyTableRect), (emptyTableRect.top + emptyTableRect.bottom) / 2, 'deleteTable:0');
       }
     }
 
@@ -2482,7 +2487,8 @@ const bindTableControlActivation = (editorView) => {
     if (!(target instanceof Element)) return false;
     const button = target.closest('button[data-table-action]');
     if (!button || !editorView.dom.contains(button)) return false;
-    const session = tableSession;
+    const wrapper = button.closest('.paper-reader-cm-table');
+    const session = wrapper ? sessionForTableElement(wrapper) : tableSession;
     if (!session) return false;
     event.preventDefault();
     event.stopPropagation();
@@ -2510,10 +2516,13 @@ const bindTableControlActivation = (editorView) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
     const button = target.closest('button[data-table-action]');
-    if (!button || !editorView.dom.contains(button) || !tableSession) return;
+    if (!button || !editorView.dom.contains(button)) return;
+    const wrapper = button.closest('.paper-reader-cm-table');
+    const session = wrapper ? sessionForTableElement(wrapper) : tableSession;
+    if (!session) return;
     event.preventDefault();
     event.stopPropagation();
-    runTableControl(tableSession, button.dataset.tableAction, Number(button.dataset.tableIndex));
+    runTableControl(session, button.dataset.tableAction, Number(button.dataset.tableIndex));
   }, true);
 };
 

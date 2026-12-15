@@ -4,7 +4,7 @@ Paper Reader 是面向科研论文的 VS Code 阅读与编辑插件：阅读 PDF
 
 **MinerU 文档识别是核心功能之一。** Paper Reader 作为它在 VS Code 中的前端，负责选择论文、提供解析选项、启动本地解析或上传远端任务、展示进度、接收 Markdown 与图片、保存结果并衔接翻译和编辑。模型推理由独立部署的 MinerU 完成，VSIX 不包含 Python 环境或 MinerU 模型。
 
-当前稳定版：`1.9.16`。历史 bug、根因、五阶段重构与测试记录集中在 [log.md](log.md)。
+当前稳定版：`1.9.17`。历史 bug、根因、五阶段重构与测试记录集中在 [log.md](log.md)。
 
 ## 目录
 
@@ -26,10 +26,10 @@ Paper Reader 是面向科研论文的 VS Code 阅读与编辑插件：阅读 PDF
 
 ## 安装与开始使用
 
-1. 从 [Release](https://github.com/dirac808/paper-reader/releases/latest) 下载 `paper-reader-1.9.16.vsix`，在 VS Code 扩展面板选择 **Install from VSIX...**，或执行：
+1. 从 [Release](https://github.com/dirac808/paper-reader/releases/latest) 下载 `paper-reader-1.9.17.vsix`，在 VS Code 扩展面板选择 **Install from VSIX...**，或执行：
 
    ```bash
-   code --install-extension paper-reader-1.9.16.vsix --force
+   code --install-extension paper-reader-1.9.17.vsix --force
    ```
 
    也已发布到 [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=dirac808.paper-reader)：在扩展面板搜索 **Paper Reader**，或执行 `code --install-extension dirac808.paper-reader`。
@@ -402,7 +402,7 @@ API 密钥也可通过启动 VS Code 时的环境变量提供，读取顺序是 
 
 块级公式的起始分隔符需要位于行首（允许缩进），结束分隔符位于行尾；`$$...$$` 写在一行时整行作为块级公式。代码块和行内代码里的公式标记保持原样，不会渲染。等宽写法 `\[...\]` 如需统一成 `$$`，可手动执行 `Paper Reader: Normalize Markdown Math`，该命令不会自动运行。
 
-独立成行的公式块（`$$...$$`、`\[...\]`、LaTeX 环境）和表格的右上角各有一个**复制按钮**，点击会把该块的完整 Markdown 源码复制到剪贴板，按钮短暂变成对勾；复制不会触发表格的点击编辑或公式的源码切换。
+独立成行的公式块（`$$...$$`、`\[...\]`、LaTeX 环境）右上角、表格右侧（表头行旁边）各有一个**复制按钮**，点击会把该块的完整 Markdown 源码复制到剪贴板，按钮短暂变成对勾；复制不会触发表格的点击编辑或公式的源码切换。
 ### 表格原地编辑
 
 表格不再需要切到源码。光标进入表格即可直接编辑，表格始终保持渲染状态。

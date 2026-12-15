@@ -1071,6 +1071,43 @@ async function main() {
     await evaluate(client,
       `window.postMessage({type:'update',content:${JSON.stringify(documentContent)}},'*')`);
     await delay(220);
+
+    // The copy button must not raise the table's top band, and with two tables in one document
+    // each table must lay out its structural controls against its own geometry.
+    const twoTables = '| A | B |\n| --- | --- |\n| 1 | 2 |\n\n| C | D |\n| --- | --- |\n| 3 | 4 |\n';
+    await evaluate(client,
+      `window.postMessage({type:'update',content:${JSON.stringify(twoTables)}},'*')`);
+    await delay(360);
+    const secondTable = await evaluate(client, `(() => {
+      const wrapper = [...document.querySelectorAll('.paper-reader-cm-table')][1];
+      const table = wrapper.querySelector('table').getBoundingClientRect();
+      const copy = wrapper.querySelector('.paper-reader-cm-block-copy').getBoundingClientRect();
+      const deleteRow = wrapper.querySelector(
+        '.paper-reader-cm-table-control[data-table-action="deleteRow"][data-table-index="0"]'
+      ).getBoundingClientRect();
+      return {
+        paddingTop: getComputedStyle(wrapper).paddingTop,
+        tableRight: table.right,
+        copyLeft: copy.left,
+        deletePoint: {
+          x: Math.round(deleteRow.left + deleteRow.width / 2),
+          y: Math.round(deleteRow.top + deleteRow.height / 2),
+        },
+      };
+    })()`);
+    assert.strictEqual(secondTable.paddingTop, '31px',
+      `The copy button must not raise the table's top padding: ${JSON.stringify(secondTable)}`);
+    assert.ok(secondTable.copyLeft >= secondTable.tableRight,
+      `The table copy button must sit to the right of the table: ${JSON.stringify(secondTable)}`);
+    await client.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...secondTable.deletePoint });
+    await delay(160);
+    const secondVisible = await evaluate(client,
+      `window.paperReaderMarkdownPerformance.visibleTableControls`);
+    assert.ok(secondVisible.some((entry) => entry.startsWith('deleteRow:')),
+      `The second table's controls must appear near it: ${JSON.stringify({ secondTable, secondVisible })}`);
+    await evaluate(client,
+      `window.postMessage({type:'update',content:${JSON.stringify(documentContent)}},'*')`);
+    await delay(220);
     if (process.env.MARKDOWN_CURSOR_REGRESSION === 'true') {
       const cursorFixture = [
         'Body text with several characters to place the caret precisely.',

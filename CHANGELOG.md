@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.17 (2026/12/15)
+
+- Moved the table copy button out of the top band to the right gutter beside the header row, restoring the table's original 31px top padding. Display-math copy buttons stay at the top-right.
+- Fixed controls disappearing on a pasted/copied second table. The table control layout queried the first .paper-reader-cm-table table in the document instead of the widget's own table, so a second table positioned its controls using the first table's geometry. Layout, control hit-testing, structural rebuilds, column resizing and control activation now resolve the table/session from the widget that owns them.
+- Tests: Chrome regression for two tables in one document checks the 31px top padding, the copy button sitting right of the table, and the second table's controls appearing next to it.
 ## 1.9.16 (2026/12/15)
 
 - Editing a table cell now uses a neutral light-grey background instead of the theme's blue-ish inactive selection colour.

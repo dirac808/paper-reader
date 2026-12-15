@@ -750,6 +750,13 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     color: var(--vscode-editor-foreground);
 }
 
+/* Tables put the copy button in the right gutter beside the header row instead of reserving
+   another band above the table. */
+.paper-reader-cm-table .paper-reader-cm-block-copy {
+    top: 33px;
+    right: 2px;
+}
+
 .paper-reader-cm-image {
     width: fit-content;
 }
@@ -849,8 +856,8 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
        to be used, and capping it left a wide margin on wide panels. */
     width: 100%;
     margin: 4px auto 2px;
-    /* The top band holds the copy button and column controls; the bottom band holds append-row. */
-    padding: 38px 22px 30px calc(22px + var(--paper-reader-table-gutter, 0px));
+    /* The top band holds the column controls; the bottom band holds the append-row control. */
+    padding: 31px 22px 30px calc(22px + var(--paper-reader-table-gutter, 0px));
     overflow: visible;
     cursor: text;
 }
