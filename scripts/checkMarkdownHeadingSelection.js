@@ -990,6 +990,87 @@ async function main() {
     await evaluate(client,
       `window.postMessage({type:'update',content:${JSON.stringify(documentContent)}},'*')`);
     await delay(220);
+
+    // Copy buttons sit at the top-right of display math blocks and tables, copy the whole
+    // block's Markdown source, and must not trigger the widget's own click-to-edit action.
+    const copyFixture = '$$ x^2 $$\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n';
+    await evaluate(client,
+      `window.postMessage({type:'update',content:${JSON.stringify(copyFixture)}},'*')`);
+    await delay(320);
+    const copyButtons = await evaluate(client, `({
+      math: document.querySelectorAll('.paper-reader-cm-math .paper-reader-cm-block-copy').length,
+      table: document.querySelectorAll('.paper-reader-cm-table .paper-reader-cm-block-copy').length,
+    })`);
+    assert.deepStrictEqual(copyButtons, { math: 1, table: 1 },
+      `Copy buttons missing from display math or table: ${JSON.stringify(copyButtons)}`);
+    const clickCopyButton = async (selector) => {
+      const point = await evaluate(client, `(() => {
+        const button = document.querySelector(${JSON.stringify(selector)});
+        if (!button) return null;
+        const rect = button.getBoundingClientRect();
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      })()`);
+      assert.ok(point, `Copy button not found: ${selector}`);
+      await client.send("Input.dispatchMouseEvent", { type: "mousePressed", ...point,
+        button: "left", buttons: 1, clickCount: 1 });
+      await client.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...point,
+        button: "left", buttons: 0, clickCount: 1 });
+      await delay(180);
+      return point;
+    };
+    await clickCopyButton('.paper-reader-cm-math .paper-reader-cm-block-copy');
+    const mathCopy = await evaluate(client, `(() => {
+      const p = window.paperReaderMarkdownPerformance;
+      const last = window.__paperReaderMessages.filter((message) => message.type === 'copyBlockSource').at(-1);
+      return {
+        copied: last?.content,
+        math: document.querySelectorAll('.paper-reader-cm-math').length,
+        editingBlock: p.editingBlock,
+        buttonCopied: document.querySelector('.paper-reader-cm-math .paper-reader-cm-block-copy')?.dataset.copied,
+      };
+    })()`);
+    assert.strictEqual(mathCopy.copied, '$$ x^2 $$',
+      `Display math copy did not copy the whole block: ${JSON.stringify(mathCopy)}`);
+    assert.strictEqual(mathCopy.math, 1,
+      `Copying display math activated the formula widget: ${JSON.stringify(mathCopy)}`);
+    assert.strictEqual(mathCopy.editingBlock, null,
+      `Copying display math entered source edit mode: ${JSON.stringify(mathCopy)}`);
+    assert.strictEqual(mathCopy.buttonCopied, 'true',
+      `Copy button did not show copied feedback: ${JSON.stringify(mathCopy)}`);
+    await clickCopyButton('.paper-reader-cm-table .paper-reader-cm-block-copy');
+    const tableCopy = await evaluate(client, `(() => {
+      const last = window.__paperReaderMessages.filter((message) => message.type === 'copyBlockSource').at(-1);
+      return {
+        copied: last?.content,
+        tables: document.querySelectorAll('.paper-reader-cm-table').length,
+        editingBlock: window.paperReaderMarkdownPerformance.editingBlock,
+      };
+    })()`);
+    assert.strictEqual(tableCopy.copied, '| A | B |\n| --- | --- |\n| 1 | 2 |',
+      `Table copy did not copy the whole table: ${JSON.stringify(tableCopy)}`);
+    assert.strictEqual(tableCopy.tables, 1,
+      `Copying the table made it disappear: ${JSON.stringify(tableCopy)}`);
+    assert.strictEqual(tableCopy.editingBlock, null,
+      `Copying the table entered source edit mode: ${JSON.stringify(tableCopy)}`);
+
+    // Cell editing focus is a neutral grey, not the theme's blue-tinted inactive selection.
+    const cellPoint = await evaluate(client, `(() => {
+      const cell = document.querySelector('.paper-reader-cm-table tbody td:first-child .paper-reader-cm-cell');
+      const rect = cell.getBoundingClientRect();
+      return { x: rect.left + 10, y: rect.top + rect.height / 2 };
+    })()`);
+    await client.send("Input.dispatchMouseEvent", { type: "mousePressed", ...cellPoint,
+      button: "left", buttons: 1, clickCount: 1 });
+    await client.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...cellPoint,
+      button: "left", buttons: 0, clickCount: 1 });
+    await delay(120);
+    const focusedCellBackground = await evaluate(client,
+      `(() => { const cell = document.querySelector('.paper-reader-cm-cell:focus'); return cell ? getComputedStyle(cell).backgroundColor : null; })()`);
+    assert.strictEqual(focusedCellBackground, 'rgba(127, 127, 127, 0.14)',
+      `Focused cell must use a neutral light grey: ${JSON.stringify(focusedCellBackground)}`);
+    await evaluate(client,
+      `window.postMessage({type:'update',content:${JSON.stringify(documentContent)}},'*')`);
+    await delay(220);
     if (process.env.MARKDOWN_CURSOR_REGRESSION === 'true') {
       const cursorFixture = [
         'Body text with several characters to place the caret precisely.',

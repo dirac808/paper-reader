@@ -704,10 +704,50 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
 }
 
 .paper-reader-cm-math {
+    position: relative;
     width: min(100%, 1100px);
     box-sizing: border-box;
     font-family: var(--vscode-editor-font-family, monospace);
     font-size: var(--paper-reader-body-font-size, 14px);
+}
+
+/* Copy-source button on display-math blocks and tables, pinned to the top-right of the block. */
+.paper-reader-cm-block-copy {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 1px solid var(--vscode-panel-border, rgba(127, 127, 127, 0.35));
+    border-radius: 3px;
+    background: var(--vscode-editor-background);
+    color: var(--vscode-descriptionForeground, #888);
+    cursor: pointer;
+    opacity: 0.65;
+    pointer-events: auto;
+    transition: opacity 0.08s ease-in, border-color 0.08s ease-in, color 0.08s ease-in;
+}
+
+.paper-reader-cm-block-copy:hover,
+.paper-reader-cm-block-copy:focus-visible {
+    opacity: 1;
+    border-color: var(--vscode-focusBorder);
+    color: var(--vscode-editor-foreground);
+}
+
+.paper-reader-cm-block-copy .codicon {
+    font-size: 12px;
+}
+
+.paper-reader-cm-block-copy--copied {
+    opacity: 1;
+    border-color: var(--vscode-focusBorder);
+    color: var(--vscode-editor-foreground);
 }
 
 .paper-reader-cm-image {
@@ -809,8 +849,8 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
        to be used, and capping it left a wide margin on wide panels. */
     width: 100%;
     margin: 4px auto 2px;
-    /* The top band holds the column controls; the bottom band holds the append-row control. */
-    padding: 31px 22px 30px calc(22px + var(--paper-reader-table-gutter, 0px));
+    /* The top band holds the copy button and column controls; the bottom band holds append-row. */
+    padding: 38px 22px 30px calc(22px + var(--paper-reader-table-gutter, 0px));
     overflow: visible;
     cursor: text;
 }
@@ -858,7 +898,8 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
 }
 
 .paper-reader-cm-cell:focus {
-    background: var(--vscode-editor-inactiveSelectionBackground, rgba(127, 127, 127, 0.1));
+    /* Editing focus is a neutral light grey; the theme's inactive-selection colour is blue-ish. */
+    background: rgba(127, 127, 127, 0.14);
 }
 
 /* Rendered inline marks inside a cell. A cell shows these at rest and its Markdown source while it

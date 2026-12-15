@@ -912,6 +912,44 @@ const bindWidgetActivation = (node, from, to) => {
   node.dataset.to = String(to);
 };
 
+const copyFeedbackTimers = new WeakMap();
+
+const createBlockCopyButton = () => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'paper-reader-cm-block-copy';
+  button.title = '复制代码';
+  button.setAttribute('aria-label', '复制代码');
+  const icon = document.createElement('span');
+  icon.className = 'codicon codicon-copy';
+  icon.setAttribute('aria-hidden', 'true');
+  button.appendChild(icon);
+  return button;
+};
+
+const flashCopyButton = (button) => {
+  if (!button) return;
+  button.classList.add('paper-reader-cm-block-copy--copied');
+  button.dataset.copied = 'true';
+  const icon = button.querySelector('.codicon');
+  if (icon) {
+    icon.classList.remove('codicon-copy');
+    icon.classList.add('codicon-check');
+  }
+  const previous = copyFeedbackTimers.get(button);
+  if (previous) window.clearTimeout(previous);
+  copyFeedbackTimers.set(button, window.setTimeout(() => {
+    if (!button.isConnected) return;
+    button.classList.remove('paper-reader-cm-block-copy--copied');
+    delete button.dataset.copied;
+    const current = button.querySelector('.codicon');
+    if (current) {
+      current.classList.remove('codicon-check');
+      current.classList.add('codicon-copy');
+    }
+  }, 1400));
+};
+
 class MathWidget extends WidgetType {
   constructor(source, from, to, displayMode = true) {
     super();
@@ -937,8 +975,13 @@ class MathWidget extends WidgetType {
   }
 
   toDOM() {
-    const node = document.createElement('button');
-    node.type = 'button';
+    const node = document.createElement(this.displayMode ? 'div' : 'button');
+    if (this.displayMode) {
+      node.setAttribute('role', 'button');
+      node.tabIndex = 0;
+    } else {
+      node.type = 'button';
+    }
     node.className = this.displayMode
       ? 'paper-reader-cm-math'
       : 'paper-reader-cm-inline-math';
@@ -960,6 +1003,15 @@ class MathWidget extends WidgetType {
       const fallback = document.createElement('code');
       fallback.textContent = this.source;
       node.appendChild(fallback);
+    }
+    if (this.displayMode) {
+      node.appendChild(createBlockCopyButton());
+      node.addEventListener('keydown', (event) => {
+        if (event.target !== node) return;
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        activateRange(node, this.from, this.to, event);
+      });
     }
     if (node.querySelector('.katex-html')) {
       node.__paperReaderGlyphMap = mapMathGlyphsToSource(
@@ -1232,7 +1284,9 @@ const bindFramePress = () => {
         return;
       }
       if (!target.closest('.paper-reader-cm-table')) return;
-      if (target.closest('.paper-reader-cm-cell') || target.closest('.paper-reader-cm-table-control')) return;
+      if (target.closest('.paper-reader-cm-cell') ||
+        target.closest('.paper-reader-cm-table-control') ||
+        target.closest('.paper-reader-cm-block-copy')) return;
       event.preventDefault();
       event.stopPropagation();
     }, true);
@@ -2408,6 +2462,7 @@ const attachTableControls = (table, session) => {
     event.stopPropagation();
     activate(button);
   });
+  layer.appendChild(createBlockCopyButton());
   table.appendChild(layer);
   return { layer, activate };
 };
@@ -3755,6 +3810,50 @@ const createView = (payload) => {
     parent: root,
   });
   bindTableControlActivation(view);
+  const blockCopyButtonFromEvent = (event) => (
+    event.target instanceof Element ? event.target.closest('.paper-reader-cm-block-copy') : null
+  );
+  const copyBlockSource = (button) => {
+    if (!view) return;
+    const host = button.closest('.paper-reader-cm-math, .paper-reader-cm-table');
+    if (!host) return;
+    const from = Number(host.dataset.from);
+    const to = Number(host.dataset.to);
+    if (!Number.isFinite(from) || !Number.isFinite(to)) return;
+    const source = view.state.sliceDoc(
+      Math.max(0, from),
+      Math.min(view.state.doc.length, to),
+    );
+    if (!source) return;
+    handler.emit('copyBlockSource', source);
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(source).catch(() => {});
+    }
+    flashCopyButton(button);
+  };
+  // The copy button lives inside a CodeMirror block widget. Stop the press before the editor's
+  // own pointer handlers see it, otherwise clicking copy would also activate/reveal the block.
+  window.addEventListener('pointerdown', (event) => {
+    const button = blockCopyButtonFromEvent(event);
+    if (!button) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    copyBlockSource(button);
+  }, true);
+  window.addEventListener('mousedown', (event) => {
+    const button = blockCopyButtonFromEvent(event);
+    if (!button) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+  window.addEventListener('click', (event) => {
+    const button = blockCopyButtonFromEvent(event);
+    if (!button) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    // Keyboard activation (Enter/Space on the focused button) has detail 0 and no pointerdown.
+    if (event.detail === 0) copyBlockSource(button);
+  }, true);
   for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
     window.addEventListener(type, (event) => diagnosticEvent(event, 'capture'), true);
     window.addEventListener(type, (event) => diagnosticEvent(event, 'bubble'), false);

@@ -188,7 +188,11 @@ assert.ok(styles.includes('white-space: pre-wrap'));
 // The table must not regain a card frame or an outline box around the focused cell.
 assert.ok(!styles.includes('box-shadow: inset 0 0 0 1px var(--vscode-focusBorder'));
 assert.ok(styles.includes('.paper-reader-cm-cell:focus {'));
-assert.ok(styles.includes('background: var(--vscode-editor-inactiveSelectionBackground'));
+assert.ok(styles.includes('background: rgba(127, 127, 127, 0.14)'));
+assert.ok(!styles.includes('background: var(--vscode-editor-inactiveSelectionBackground'));
+assert.ok(styles.includes('.paper-reader-cm-block-copy {'));
+assert.ok(editor.includes('createBlockCopyButton'));
+assert.ok(editor.includes('copyBlockSource'));
 
 const source = Array.from(
   { length: 10000 },

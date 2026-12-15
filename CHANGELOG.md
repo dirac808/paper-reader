@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.16 (2026/12/15)
+
+- Editing a table cell now uses a neutral light-grey background instead of the theme's blue-ish inactive selection colour.
+- Display-math blocks (`...`, `\[...\]` and LaTeX environments) and tables now show a copy button at their top-right corner. Clicking it copies that block's complete Markdown source to the clipboard (the extension host writes it via `vscode.env.clipboard`) and briefly shows a check mark; it does not activate formula source editing or the table's click handling.
+- Tests: Chrome regression coverage for copying display math and tables (including not entering edit mode), and for the neutral cell-focus colour. Guard assertions updated.
 ## 1.9.15 (2026/12/15)
 
 - Typing a backslash inside a table cell no longer breaks the table. In a compact table (no spaces around the pipes), a trailing \ escaped the separator and made the whole table collapse; in the last column it was decoded together with the final pipe and displayed as a literal |. Edits re-encode the cell with minimal escaping (| -> \|, ambiguous backslashes doubled), and a pipe counts as a separator only after an even run of backslashes. LaTeX-style single backslashes such as \(x\) stay unchanged.

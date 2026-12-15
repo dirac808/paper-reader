@@ -433,6 +433,11 @@ export class MarkdownWysiwygProvider
               scheduleSync(message.content);
             }
             break;
+          case 'copyBlockSource':
+            if (typeof message.content === 'string') {
+              await vscode.env.clipboard.writeText(message.content);
+            }
+            break;
           case 'doSave':
             if (typeof message.content === 'string') {
               scheduleSync(message.content);
