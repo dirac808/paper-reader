@@ -2668,6 +2668,25 @@ const collectDocumentBlocks = (state, tree, options = {}) => {
   }
   const touchedOldRanges = [];
   options.changes?.iterChangedRanges((fromA, toA) => touchedOldRanges.push({ from: fromA, to: toA }));
+  const mapTableSourceRanges = (source, changes) => {
+    if (!source || !changes) return source;
+    const mapCell = (cell) => ({
+      ...cell,
+      contentStart: changes.mapPos(cell.contentStart, 1),
+      contentEnd: changes.mapPos(cell.contentEnd, -1),
+    });
+    return {
+      ...source,
+      headerCells: source.headerCells?.map(mapCell),
+      dividerCells: source.dividerCells?.map(mapCell),
+      bodyCells: source.bodyCells?.map((row) => row.map(mapCell)),
+      rowLines: source.rowLines?.map((line) => ({
+        ...line,
+        from: changes.mapPos(line.from, 1),
+        to: changes.mapPos(line.to, -1),
+      })),
+    };
+  };
   const blocks = options.previousBlocks
     ? options.previousBlocks
       .filter((block) => !touchedOldRanges.some((range) =>
@@ -2677,6 +2696,9 @@ const collectDocumentBlocks = (state, tree, options = {}) => {
         ...block,
         from: options.changes.mapPos(block.from, 1),
         to: options.changes.mapPos(block.to, -1),
+        source: block.type === 'table'
+          ? mapTableSourceRanges(block.source, options.changes)
+          : block.source,
       }))
     : [];
   const syntax = ranges.map((range) => syntaxNodesByName(tree, range.from, range.to));
@@ -3265,6 +3287,44 @@ const buildVisibleDecorations = (view) => {
   return Decoration.set(decorations, true);
 };
 
+// Widget roots carry data-from/data-to so click handling and copy can slice the exact source
+// range. CodeMirror maps decoration ranges when the document changes, but a reused widget DOM
+// keeps the old attributes. Keep them in sync with the current block ranges after each edit.
+const syncRenderedBlockRanges = (editorView, update) => {
+  if (!update.docChanged) return;
+  const blocks = editorView.state.field(documentBlockPreview).blocks;
+  const widgetTypes = [
+    ['.paper-reader-cm-table', 'table'],
+    ['.paper-reader-cm-math', 'math'],
+    ['.paper-reader-cm-image', 'image'],
+    ['.paper-reader-cm-code-block', 'code'],
+  ];
+  for (const [selector, type] of widgetTypes) {
+    for (const element of editorView.contentDOM.querySelectorAll(selector)) {
+      const oldFrom = Number(element.dataset.from);
+      const oldTo = Number(element.dataset.to);
+      if (!Number.isFinite(oldFrom) || !Number.isFinite(oldTo)) continue;
+      const from = update.changes.mapPos(oldFrom, 1);
+      const to = update.changes.mapPos(oldTo, -1);
+      const block = blocks.find((entry) => entry.type === type && entry.from === from) ||
+        blocks.find((entry) => entry.type === type &&
+          entry.from <= from && entry.to >= Math.max(from, to)) ||
+        blocks.find((entry) => entry.type === type && entry.from <= from && entry.to >= from);
+      if (!block) continue;
+      if (block.from !== oldFrom) element.dataset.from = String(block.from);
+      if (block.to !== oldTo) element.dataset.to = String(block.to);
+      if (type === 'table') {
+        const session = tableElements.get(element);
+        if (session) {
+          session.from = block.from;
+          session.to = block.to;
+          session.model = block;
+        }
+      }
+    }
+  }
+};
+
 const livePreview = ViewPlugin.fromClass(
   class {
     constructor(view) {
@@ -3313,7 +3373,10 @@ const livePreview = ViewPlugin.fromClass(
       ) {
         this.decorations = buildVisibleDecorations(update.view);
       }
-      if (update.docChanged) this.scheduleParseCompletion(update.view);
+      if (update.docChanged) {
+        syncRenderedBlockRanges(update.view, update);
+        this.scheduleParseCompletion(update.view);
+      }
     }
 
     destroy() {

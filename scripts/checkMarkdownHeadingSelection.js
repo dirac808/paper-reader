@@ -1072,6 +1072,92 @@ async function main() {
       `window.postMessage({type:'update',content:${JSON.stringify(documentContent)}},'*')`);
     await delay(220);
 
+    // A reused table widget keeps its original data-from/data-to unless those are resynced after
+    // edits. Copying after a cell edit or after typing before the table used to copy a truncated
+    // range, so pasting it produced a table whose body/last row was missing.
+    const resyncFixture = 'Intro.\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\n';
+    await evaluate(client,
+      `window.postMessage({type:'update',content:${JSON.stringify(resyncFixture)}},'*')`);
+    await delay(360);
+    const introPoint = await evaluate(client, `(() => {
+      const line = [...document.querySelectorAll('.cm-line')].find((entry) => entry.textContent.includes('Intro.'));
+      const rect = line.getBoundingClientRect();
+      return { x: rect.left + 24, y: rect.top + rect.height / 2 };
+    })()`);
+    await client.send("Input.dispatchMouseEvent", { type: "mousePressed", ...introPoint,
+      button: "left", buttons: 1, clickCount: 1 });
+    await client.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...introPoint,
+      button: "left", buttons: 0, clickCount: 1 });
+    await delay(120);
+    await client.send("Input.insertText", { text: "Hello " });
+    await delay(400);
+    const clickTableCopy = async () => {
+      const point = await evaluate(client, `(() => {
+        const button = document.querySelector('.paper-reader-cm-table .paper-reader-cm-block-copy');
+        const rect = button.getBoundingClientRect();
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      })()`);
+      await client.send("Input.dispatchMouseEvent", { type: "mousePressed", ...point,
+        button: "left", buttons: 1, clickCount: 1 });
+      await client.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...point,
+        button: "left", buttons: 0, clickCount: 1 });
+      await delay(200);
+    };
+    const lastCopy = () => evaluate(client, `window.__paperReaderMessages
+      .filter((message) => message.type === 'copyBlockSource').at(-1)?.content`);
+    await clickTableCopy();
+    assert.strictEqual(await lastCopy(), '| A | B |\n| --- | --- |\n| 1 | 2 |',
+      'Copying after editing before the table must use the shifted block range');
+    const editedCellPoint = await evaluate(client, `(() => {
+      const cell = document.querySelector('.paper-reader-cm-table tbody td:first-child .paper-reader-cm-cell');
+      const rect = cell.getBoundingClientRect();
+      return { x: rect.right - 6, y: rect.top + rect.height / 2 };
+    })()`);
+    await client.send("Input.dispatchMouseEvent", { type: "mousePressed", ...editedCellPoint,
+      button: "left", buttons: 1, clickCount: 1 });
+    await client.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...editedCellPoint,
+      button: "left", buttons: 0, clickCount: 1 });
+    await delay(120);
+    await client.send("Input.insertText", { text: " edited" });
+    await delay(700);
+    await clickTableCopy();
+    const editedTableSource = await lastCopy();
+    assert.strictEqual(editedTableSource, '| A | B |\n| --- | --- |\n| 1 edited | 2 |',
+      `Copying after editing the table must not truncate the source: ${JSON.stringify(editedTableSource)}`);
+    // Paste that copied source into the blank line after the table and verify the new table
+    // renders with its content and controls.
+    const blankLinePoint = await evaluate(client, `(() => {
+      const line = [...document.querySelectorAll('.cm-line')].pop();
+      const rect = line.getBoundingClientRect();
+      return { x: rect.left + 20, y: rect.top + rect.height / 2 };
+    })()`);
+    await client.send("Input.dispatchMouseEvent", { type: "mousePressed", ...blankLinePoint,
+      button: "left", buttons: 1, clickCount: 1 });
+    await client.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...blankLinePoint,
+      button: "left", buttons: 0, clickCount: 1 });
+    await delay(120);
+    await client.send("Input.insertText", { text: editedTableSource });
+    await delay(700);
+    const pastedTableState = await evaluate(client, `(() => {
+      const wrappers = [...document.querySelectorAll('.paper-reader-cm-table')];
+      return {
+        tables: wrappers.length,
+        cells: wrappers.map((wrapper) =>
+          [...wrapper.querySelectorAll('.paper-reader-cm-cell')].map((cell) => cell.textContent)),
+        controls: wrappers.map((wrapper) =>
+          wrapper.querySelectorAll('.paper-reader-cm-table-control').length),
+      };
+    })()`);
+    assert.strictEqual(pastedTableState.tables, 2,
+      `Pasted table did not render: ${JSON.stringify(pastedTableState)}`);
+    assert.deepStrictEqual(pastedTableState.cells[1], ['A', 'B', '1 edited', '2'],
+      `Pasted table lost its content: ${JSON.stringify(pastedTableState)}`);
+    assert.ok(pastedTableState.controls[1] > 0,
+      `Pasted table has no structural controls: ${JSON.stringify(pastedTableState)}`);
+    await evaluate(client,
+      `window.postMessage({type:'update',content:${JSON.stringify(documentContent)}},'*')`);
+    await delay(220);
+
     // The copy button must not raise the table's top band, and with two tables in one document
     // each table must lay out its structural controls against its own geometry.
     const twoTables = '| A | B |\n| --- | --- |\n| 1 | 2 |\n\n| C | D |\n| --- | --- |\n| 3 | 4 |\n';

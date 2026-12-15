@@ -143,6 +143,10 @@ assert.ok(markdownStyles.includes("border: 1px solid var(--vscode-panel-border, 
 assert.ok(markdownStyles.includes("padding: 31px 22px 30px"));
 assert.ok(markdownStyles.includes("paper-reader-cm-table .paper-reader-cm-block-copy"));
 assert.ok(markdownEditor.includes("Scope every measurement and layout pass to this session's own table"));
+assert.ok(markdownEditor.includes("const syncRenderedBlockRanges = (editorView, update) =>"));
+assert.ok(markdownEditor.includes("const mapTableSourceRanges = (source, changes) =>"));
+assert.ok(markdownEditor.includes("source: block.type === 'table'"));
+assert.ok(markdownEditor.includes("syncRenderedBlockRanges(update.view, update)"));
 assert.ok(markdownEditor.includes("session.element?.closest?.('.paper-reader-cm-table')"));
 assert.ok(markdownStyles.includes("paper-reader-cm-block-copy"));
 assert.ok(markdownEditor.includes("createBlockCopyButton"));

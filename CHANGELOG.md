@@ -1,6 +1,10 @@
 # Changelog
 
-## 1.9.17 (2026/12/15)
+## 1.9.18 (2026/12/15)
+
+- Fixed copying a table returning stale/truncated Markdown after the table had been edited or after text before it had been edited. Block widget DOM roots keep their original data-from/data-to when CodeMirror reuses the widget and maps the decoration range; the copy button sliced by those stale attributes, so pasting produced an empty or partial table. Ranges are now resynced from the current blocks after every document change.
+- Fixed table cell edits landing in the wrong place after text before the table changed. Preserved table blocks only had their outer from/to mapped; their cached cell source ranges (and session from/to/model) stayed at the old offsets, so the next cell edit could insert into the divider or another row. Cached cell ranges and table sessions are now mapped with the same changes.
+- Tests: Chrome regression edits text before a table and then copies the table, edits a cell and copies again, pastes that source into a blank line, and verifies both tables render with the right content and structural controls.## 1.9.17 (2026/12/15)
 
 - Moved the table copy button out of the top band to the right gutter beside the header row, restoring the table's original 31px top padding. Display-math copy buttons stay at the top-right.
 - Fixed controls disappearing on a pasted/copied second table. The table control layout queried the first .paper-reader-cm-table table in the document instead of the widget's own table, so a second table positioned its controls using the first table's geometry. Layout, control hit-testing, structural rebuilds, column resizing and control activation now resolve the table/session from the widget that owns them.
