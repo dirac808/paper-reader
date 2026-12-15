@@ -5,6 +5,7 @@ import * as vscode from 'vscode';
 import { sendMarkdownTextToCodex } from './codexBridge';
 import { NoteStore } from './noteStore';
 import { computeMinimalTextChange, normalizeLineEndings } from './textChange';
+import { MarkdownDocumentSync } from './markdownSync';
 
 type WebviewMessage = {
   type: string;
@@ -322,45 +323,23 @@ export class MarkdownWysiwygProvider
       ],
     };
 
-    let content = document.getText();
-    let pendingContent: string | undefined;
-    let syncTimer: NodeJS.Timer | undefined;
-
-    const flush = async (): Promise<void> => {
-      if (syncTimer) {
-        clearTimeout(syncTimer);
-        syncTimer = undefined;
-      }
-      if (pendingContent === undefined) {
-        return;
-      }
-      const nextContent = pendingContent;
-      pendingContent = undefined;
-      content = nextContent;
-      await updateTextDocument(document, nextContent);
-    };
-
-    const scheduleSync = (nextContent: string): void => {
-      pendingContent = nextContent;
-      content = nextContent;
-      if (syncTimer) {
-        clearTimeout(syncTimer);
-      }
-      syncTimer = setTimeout(() => {
-        void flush();
-      }, 150);
-    };
-
     const emit = (type: string, messageContent?: unknown): void => {
       void webview.postMessage({ type, content: messageContent });
     };
+    const sync = new MarkdownDocumentSync({
+      readDocument: () => document.getText(),
+      writeDocument: (nextContent) => updateTextDocument(document, nextContent),
+      emitUpdate: (nextText) => emit('update', nextText),
+    });
+    const flush = (): Promise<void> => sync.flush();
+    const scheduleSync = (nextContent: string): void => sync.schedule(nextContent);
     const extensionVersion = String(
       vscode.extensions.getExtension('dirac808.paper-reader')
         ?.packageJSON?.version || 'unknown'
     );
 
     const openPayload = (): MarkdownOpenPayload => ({
-      content,
+      content: sync.currentContent,
       extensionVersion,
       rootPath: webview
         .asWebviewUri(getMarkdownResourceRoot(this.context))
@@ -404,11 +383,7 @@ export class MarkdownWysiwygProvider
           return;
         }
         const nextText = event.document.getText().replace(/\r/g, '');
-        if (nextText === content.replace(/\r/g, '')) {
-          return;
-        }
-        content = nextText;
-        emit('update', nextText);
+        sync.onDocumentChanged(nextText);
       }
     );
 
@@ -460,7 +435,7 @@ export class MarkdownWysiwygProvider
             break;
           case 'doSave':
             if (typeof message.content === 'string') {
-              pendingContent = message.content;
+              scheduleSync(message.content);
               await flush();
               await vscode.commands.executeCommand(
                 'workbench.action.files.save'

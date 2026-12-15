@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.14 (2026/12/15)
+
+- Deleting characters no longer brings the deleted characters back after the caret. The extension host used to let VS Code document changes from its own older applyEdit writes arrive after a newer save had already updated the expected content; it treated that stale echo as an external edit and sent it back to the webview, which re-inserted the deleted text. Document writes are now serialized (MarkdownDocumentSync) and echoes of our own writes are ignored, while real external edits still propagate.
+- Clicking the space below a table, code block, math block or image that ends the document without a trailing newline now creates the editable line after the block and puts the caret there. Previously the click mapped to position 0, and the area after a terminal table could not be used or selected. Blank-space clicks below the last line also use CodeMirror's end-of-document mapping instead of the content root.
+- Tests: a MarkdownDocumentSync unit test simulates overlapping writes and stale echoes; the Chrome regression suite clicks below a terminal table, types after it, and drag-selects a paragraph that follows a table.
 ## 1.9.13 (2026/12/15)
 
 - Opening or saving a Markdown document no longer rewrites math delimiters. Previously `\[...\]` display blocks were silently converted to `...` as soon as the editor opened and were written back on the next save. The editor now renders the author's delimiters in place and leaves the document text unchanged.

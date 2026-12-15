@@ -709,10 +709,20 @@ const sourcePositionAtPoint = (editorView, event) => {
     }
   }
   if (range && editorView.contentDOM.contains(range.startContainer)) {
-    try {
-      return editorView.posAtDOM(range.startContainer, range.startOffset, -1);
-    } catch {
-      // Fall through to CodeMirror coordinate mapping.
+    const container = range.startContainer.nodeType === Node.ELEMENT_NODE
+      ? range.startContainer
+      : range.startContainer.parentElement;
+    const line = container?.closest?.('.cm-line') || null;
+    // Clicking empty space below the last line makes caretRangeFromPoint report the content
+    // root (posAtDOM would map that to position 0) or the last line with a horizontal offset.
+    // Let CodeMirror's y-coordinate mapping clamp those clicks to the end of the document.
+    const belowLine = line && event.clientY > line.getBoundingClientRect().bottom + 1;
+    if (container && container !== editorView.contentDOM && !belowLine) {
+      try {
+        return editorView.posAtDOM(range.startContainer, range.startOffset, -1);
+      } catch {
+        // Fall through to CodeMirror coordinate mapping.
+      }
     }
   }
   try {
@@ -3716,6 +3726,30 @@ const createView = (payload) => {
     window.addEventListener(type, (event) => diagnosticEvent(event, 'capture'), true);
     window.addEventListener(type, (event) => diagnosticEvent(event, 'bubble'), false);
   }
+  // A terminal block (table, code block, math block, image) replaces its source lines. If the
+  // document stops there without a final newline, there is no editable line after the widget:
+  // clicks below it would map inside the widget (or to position 0), and typing would append to
+  // the block's last source line. Add that trailing line when the user clicks below the widget.
+  const appendTrailingLineAfterTerminalBlock = (editorView, event, widgetNode) => {
+    if (event.button !== 0 || widgetNode) return null;
+    const state = editorView.state;
+    const blocks = state.field(documentBlockPreview)?.blocks || [];
+    const last = blocks[blocks.length - 1];
+    if (!last || last.type === 'inlineMath' || last.to !== state.doc.length) return null;
+    if (state.doc.length === 0 || state.sliceDoc(state.doc.length - 1) === '\n') return null;
+    const element = [...editorView.contentDOM.querySelectorAll(
+      '.paper-reader-cm-math, .paper-reader-cm-image, .paper-reader-cm-table, .paper-reader-cm-code-block',
+    )].find((candidate) =>
+      Number(candidate.dataset.from) === last.from && Number(candidate.dataset.to) === last.to);
+    if (!element || event.clientY <= element.getBoundingClientRect().bottom) return null;
+    const at = state.doc.length;
+    editorView.dispatch({
+      changes: { from: at, insert: '\n' },
+      selection: { anchor: at + 1 },
+    });
+    return at + 1;
+  };
+
   const beginPointerGesture = (event, pointerId = event.pointerId ?? 'mouse') => {
     const target = event.target instanceof Element ? event.target : null;
     const widgetNode = target?.closest(
@@ -3728,15 +3762,18 @@ const createView = (payload) => {
       Math.abs(event.clientX - pointerGesture.x) <= 1 &&
       Math.abs(event.clientY - pointerGesture.y) <= 1;
     if (!isCompatibilityMouseEvent) {
+      const trailingPosition = appendTrailingLineAfterTerminalBlock(view, event, widgetNode);
       pointerGesture = {
         x: event.clientX,
         y: event.clientY,
         dragged: false,
         pointerId,
         // CodeMirror may change decorations during mousedown, before click fires.
-        sourcePosition: !widgetNode && event.target instanceof Node && view.contentDOM.contains(event.target)
-          ? sourcePositionAtPoint(view, event)
-          : null,
+        sourcePosition: trailingPosition !== null
+          ? trailingPosition
+          : (!widgetNode && event.target instanceof Node && view.contentDOM.contains(event.target)
+            ? sourcePositionAtPoint(view, event)
+            : null),
         widgetNode,
       };
     }

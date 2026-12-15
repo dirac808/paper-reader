@@ -419,6 +419,63 @@ function testNormalizeMarkdownMathDelimiters() {
   assert.strictEqual(crlfResult.markdown, "$$\r\nz\r\n$$\r\n");
 }
 
+async function testMarkdownDocumentSync() {
+  const { MarkdownDocumentSync } = require("../out/src/markdownSync");
+  let hostText = "start";
+  const updates = [];
+  const writes = [];
+  let releaseFirst = null;
+  const sync = new MarkdownDocumentSync({
+    readDocument: () => hostText,
+    writeDocument: (content) => {
+      writes.push(content);
+      if (writes.length === 1) {
+        return new Promise((resolve) => {
+          releaseFirst = () => {
+            hostText = content;
+            resolve(true);
+          };
+        });
+      }
+      hostText = content;
+      return Promise.resolve(true);
+    },
+    emitUpdate: (text) => {
+      updates.push(text);
+    },
+    delayMs: 1000,
+  });
+
+  sync.schedule("abc");
+  const completed = sync.flush();
+  // Let the queued flush begin its write before the next save message arrives.
+  await Promise.resolve();
+  // A newer save arrives while the first write is still in flight.
+  sync.schedule("ab");
+  // The old write's echo arrives after content already moved on to "ab". Treating it as
+  // an external edit used to restore the character the user had just deleted.
+  hostText = "abc";
+  sync.onDocumentChanged("abc");
+  assert.deepStrictEqual(updates, []);
+  releaseFirst();
+  await completed;
+  assert.strictEqual(hostText, "ab");
+  sync.onDocumentChanged("ab");
+  assert.deepStrictEqual(updates, []);
+
+  // External edits still propagate, and an old local write must not swallow them.
+  hostText = "external";
+  sync.onDocumentChanged("external");
+  assert.deepStrictEqual(updates, ["external"]);
+  sync.onDocumentChanged("start");
+  assert.deepStrictEqual(updates, ["external", "start"]);
+
+  sync.schedule("final");
+  await sync.flush();
+  sync.onDocumentChanged("final");
+  assert.deepStrictEqual(updates, ["external", "start"]);
+}
+
 async function main() {
   await testMissingTranslationRecovery();
   await testMaximumTranslationConcurrency();
@@ -429,6 +486,7 @@ async function main() {
   testBoundedProcessLog();
   await testTranslationCancellation();
   testNormalizeMarkdownMathDelimiters();
+  await testMarkdownDocumentSync();
   require("./tableModel.test.js");
   require("./inlineText.test.js");
   const { verifyDocs } = require("./checkDocs.js");

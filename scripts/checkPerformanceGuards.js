@@ -16,6 +16,7 @@ const tableModel = read("media/markdown/tableModel.js");
 const markdownProvider = read("src/markdownWysiwygProvider.ts");
 const notes = read("src/notesPanel.ts");
 const markdownMath = read("src/markdownMath.ts");
+const markdownSync = read("src/markdownSync.ts");
 
 assert.ok(!extension.includes("retainContextWhenHidden: true"));
 assert.ok(
@@ -110,6 +111,13 @@ assert.ok(!markdownHtml.includes('data-command="heading-underline"'));
 assert.ok(markdownHtml.includes('title="标题（Ctrl+Shift+1 大'));
 assert.ok(markdownEditor.includes("updateMarkdownFontSizes"));
 assert.ok(markdownProvider.includes("markdown.displayMathFontSize"));
+assert.ok(markdownProvider.includes("new MarkdownDocumentSync"));
+assert.ok(markdownProvider.includes("sync.onDocumentChanged"));
+assert.ok(markdownSync.includes("flushQueue"));
+assert.ok(markdownSync.includes("selfWritten"));
+assert.ok(markdownSync.includes("rememberSelfWrite"));
+assert.ok(markdownEditor.includes("appendTrailingLineAfterTerminalBlock"));
+assert.ok(markdownEditor.includes("belowLine"));
 assert.ok(markdownEditor.includes("codicon-note"));
 assert.ok(markdownProvider.includes("export async function openMarkdownNote"));
 assert.ok(markdownProvider.includes("MARKDOWN_VIEW_TYPE,"));

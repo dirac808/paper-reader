@@ -830,6 +830,88 @@ async function main() {
     await evaluate(client,
       `window.postMessage({type:'update',content:${JSON.stringify(documentContent)}},'*')`);
     await delay(220);
+
+    // Regression: a table at the end of the document without a trailing newline has no editable
+    // line after its widget. Clicking the space below it must create that line instead of
+    // mapping to position 0, and the following paragraph must remain selectable.
+    const terminalTable = '| H1 | H2 |\n| --- | --- |\n| A | B |';
+    await evaluate(client,
+      `window.postMessage({type:'update',content:${JSON.stringify(terminalTable)}},'*')`);
+    await delay(320);
+    const terminalTablePoint = await evaluate(client, `(() => {
+      const rect = document.querySelector('.paper-reader-cm-table').getBoundingClientRect();
+      return { x: Math.round(rect.left + 40), y: Math.round(rect.bottom + 16) };
+    })()`);
+    await client.send("Input.dispatchMouseEvent", { type: "mouseMoved", ...terminalTablePoint });
+    await client.send("Input.dispatchMouseEvent", {
+      type: "mousePressed", ...terminalTablePoint, button: "left", buttons: 1, clickCount: 1,
+    });
+    await client.send("Input.dispatchMouseEvent", {
+      type: "mouseReleased", ...terminalTablePoint, button: "left", buttons: 0, clickCount: 1,
+    });
+    await delay(220);
+    const terminalTableState = await evaluate(client, `({
+      doc: window.paperReaderMarkdownPerformance.documentText,
+      from: window.paperReaderMarkdownPerformance.selectionFrom,
+      to: window.paperReaderMarkdownPerformance.selectionTo,
+    })`);
+    assert.strictEqual(terminalTableState.doc, terminalTable + '\n',
+      `Clicking below a terminal table must create its trailing line: ${JSON.stringify(terminalTableState)}`);
+    assert.strictEqual(terminalTableState.from, (terminalTable + '\n').length,
+      `Clicking below a terminal table must move the caret after the table: ${JSON.stringify(terminalTableState)}`);
+    assert.strictEqual(terminalTableState.to, terminalTableState.from);
+    await client.send("Input.insertText", { text: "after table" });
+    await delay(260);
+    assert.strictEqual(
+      await evaluate(client, `window.paperReaderMarkdownPerformance.documentText`),
+      terminalTable + '\nafter table',
+      'Typing after a terminal table must land on the created line'
+    );
+    const afterTableFixture = terminalTable + '\n\nAfter table paragraph.\n';
+    await evaluate(client,
+      `window.postMessage({type:'update',content:${JSON.stringify(afterTableFixture)}},'*')`);
+    await delay(320);
+    const afterTableTarget = await evaluate(client, `(() => {
+      const line = [...document.querySelectorAll('.cm-line')]
+        .find((element) => element.textContent.includes('After table paragraph'));
+      const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+      let node;
+      while ((node = walker.nextNode())) {
+        if (!node.data.includes('After table')) continue;
+        const start = node.data.indexOf('After table');
+        const range = document.createRange();
+        range.setStart(node, start);
+        range.setEnd(node, start + 11);
+        const rect = range.getBoundingClientRect();
+        return { x1: rect.left + 1, x2: rect.right - 1, y: rect.top + rect.height / 2 };
+      }
+      return null;
+    })()`);
+    assert.ok(afterTableTarget, 'After-table paragraph is missing from the viewport');
+    await client.send("Input.dispatchMouseEvent", {
+      type: "mousePressed", x: afterTableTarget.x1, y: afterTableTarget.y,
+      button: "left", buttons: 1, clickCount: 1,
+    });
+    for (let step = 1; step <= 8; step += 1) {
+      await client.send("Input.dispatchMouseEvent", {
+        type: "mouseMoved",
+        x: afterTableTarget.x1 + (afterTableTarget.x2 - afterTableTarget.x1) * step / 8,
+        y: afterTableTarget.y,
+        button: "left", buttons: 1,
+      });
+    }
+    await client.send("Input.dispatchMouseEvent", {
+      type: "mouseReleased", x: afterTableTarget.x2, y: afterTableTarget.y,
+      button: "left", buttons: 0, clickCount: 1,
+    });
+    await delay(150);
+    const afterTableSelection = await evaluate(client,
+      `window.paperReaderMarkdownPerformance.selectionText`);
+    assert.ok(afterTableSelection.includes('After table'),
+      `Drag-selecting text after a table failed: ${JSON.stringify(afterTableSelection)}`);
+    await evaluate(client,
+      `window.postMessage({type:'update',content:${JSON.stringify(documentContent)}},'*')`);
+    await delay(220);
     if (process.env.MARKDOWN_CURSOR_REGRESSION === 'true') {
       const cursorFixture = [
         'Body text with several characters to place the caret precisely.',
