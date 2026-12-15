@@ -1,10 +1,12 @@
-# Paper Reader
+# Readex
 
-Paper Reader 是面向科研论文的 VS Code 阅读与编辑插件：阅读 PDF，通过 MinerU 将论文识别为带公式、表格和图片的 Markdown，再进行 AI 全文翻译、实时预览编辑、笔记整理和 Codex 选区问答。
+Readex 是面向科研论文的 VS Code 阅读与编辑插件：阅读 PDF，通过 MinerU 将论文识别为带公式、表格和图片的 Markdown，再进行 AI 全文翻译、实时预览编辑、笔记整理和 Codex 选区问答。
 
-**MinerU 文档识别是核心功能之一。** Paper Reader 作为它在 VS Code 中的前端，负责选择论文、提供解析选项、启动本地解析或上传远端任务、展示进度、接收 Markdown 与图片、保存结果并衔接翻译和编辑。模型推理由独立部署的 MinerU 完成，VSIX 不包含 Python 环境或 MinerU 模型。
+**MinerU 文档识别是核心功能之一。** Readex 作为它在 VS Code 中的前端，负责选择论文、提供解析选项、启动本地解析或上传远端任务、展示进度、接收 Markdown 与图片、保存结果并衔接翻译和编辑。模型推理由独立部署的 MinerU 完成，VSIX 不包含 Python 环境或 MinerU 模型。
 
-当前稳定版：`1.9.20`。历史 bug、根因、五阶段重构与测试记录集中在 [log.md](log.md)。
+当前稳定版：`1.9.21`。历史 bug、根因、五阶段重构与测试记录集中在 [log.md](log.md)。
+
+> 显示名称已改为 **Readex**；扩展 ID 仍是 `dirac808.paper-reader`，设置键 `paper-reader.*`、命令 ID、视图/编辑器 ID、存储路径和环境变量均保持不变，已有安装、配置、快捷键与笔记无需迁移。
 
 ## 目录
 
@@ -26,29 +28,29 @@ Paper Reader 是面向科研论文的 VS Code 阅读与编辑插件：阅读 PDF
 
 ## 安装与开始使用
 
-1. 从 [Release](https://github.com/dirac808/paper-reader/releases/latest) 下载 `paper-reader-1.9.20.vsix`，在 VS Code 扩展面板选择 **Install from VSIX...**，或执行：
+1. 从 [Release](https://github.com/dirac808/paper-reader/releases/latest) 下载 `paper-reader-1.9.21.vsix`，在 VS Code 扩展面板选择 **Install from VSIX...**，或执行：
 
    ```bash
-   code --install-extension paper-reader-1.9.20.vsix --force
+   code --install-extension paper-reader-1.9.21.vsix --force
    ```
 
-   也已发布到 [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=dirac808.paper-reader)：在扩展面板搜索 **Paper Reader**，或执行 `code --install-extension dirac808.paper-reader`。
+   也已发布到 [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=dirac808.paper-reader)：在扩展面板搜索 **Readex**，或执行 `code --install-extension dirac808.paper-reader`。
 
 2. 更新安装后执行 `Developer: Reload Window`。
-3. 点击活动栏的 Paper Reader 图标打开配置视图，或运行 `Paper Reader: Open Configuration`。按下文选择本地或远端 MinerU；要生成中文译文，还需要填写 AI API 配置。
-4. 执行 `Paper Reader: Self Check` 检查连接。自检同时检查其他功能，单看 MinerU 项可判断 CLI/API 是否可访问；自检通过不等于已跑过模型推理。
-5. 在资源管理器右键 PDF，选择 `Paper Reader: Translate Current PDF`；也可以先用 Paper Reader 打开 PDF，再从命令面板运行该命令。进度通知会显示解析、远端排队/处理、下载和翻译等阶段。
-6. 完成后自动打开译文；识别原文和图片保存在输出目录，可单独用 `Paper Reader: Open Markdown` 打开。
+3. 点击活动栏的 Readex 图标打开配置视图，或运行 `Readex: Open Configuration`。按下文选择本地或远端 MinerU；要生成中文译文，还需要填写 AI API 配置。
+4. 执行 `Readex: Self Check` 检查连接。自检同时检查其他功能，单看 MinerU 项可判断 CLI/API 是否可访问；自检通过不等于已跑过模型推理。
+5. 在资源管理器右键 PDF，选择 `Readex: Translate Current PDF`；也可以先用 Readex 打开 PDF，再从命令面板运行该命令。进度通知会显示解析、远端排队/处理、下载和翻译等阶段。
+6. 完成后自动打开译文；识别原文和图片保存在输出目录，可单独用 `Readex: Open Markdown` 打开。
 
 **配置保存位置：** 配置面板先保存到扩展全局存储目录（`context.globalStoragePath`）下的 `paper-reader-settings.json`，再尝试同步到 VS Code 用户及当前工作区设置。读取 MinerU 配置时，内部保存值优先于 VS Code 设置。如果此前用面板保存过配置，之后只修改 `settings.json` 可能不会覆盖它；请回到面板修改对应项并保存。下文 JSON 示例适合初次配置，也可作为面板字段的填写参考。
 
 ## MinerU 识别与论文工作流
 
-MinerU 负责文档理解：版面和阅读顺序分析、文字提取与 OCR、公式识别、表格结构还原以及图片资源提取；VLM/hybrid 后端还可进行图片/图表分析。Paper Reader 接收解析输出，将它变成可持续阅读和编辑的论文资料。
+MinerU 负责文档理解：版面和阅读顺序分析、文字提取与 OCR、公式识别、表格结构还原以及图片资源提取；VLM/hybrid 后端还可进行图片/图表分析。Readex 接收解析输出，将它变成可持续阅读和编辑的论文资料。
 
 ```mermaid
 flowchart TD
-    PDF[在 Paper Reader 中选择 PDF] --> Cache{已有有效识别原文缓存?}
+    PDF[在 Readex 中选择 PDF] --> Cache{已有有效识别原文缓存?}
     Cache -->|是| Source[识别原文 Markdown 与图片资源]
     Cache -->|否| Mode{MinerU API URL 是否填写?}
     Mode -->|已填写| API[检查服务并上传 PDF / 轮询任务 / 下载 ZIP]
@@ -61,7 +63,7 @@ flowchart TD
     Result --> Editor[CodeMirror 实时预览编辑 / 笔记 / Codex]
 ```
 
-当前产品入口是 **PDF 全文翻译**，识别为其中的独立阶段：解析成功后先写入 `<论文名>.mineru-original.md` 和图片，再请求 AI 翻译。因此即使翻译 API 失败，已经写出的识别原文仍可阅读和复用。当前没有单独的“只识别并打开结果”命令；只需要识别时，可以使用下面的 MinerU CLI 示例生成 Markdown，再用 Paper Reader 打开。
+当前产品入口是 **PDF 全文翻译**，识别为其中的独立阶段：解析成功后先写入 `<论文名>.mineru-original.md` 和图片，再请求 AI 翻译。因此即使翻译 API 失败，已经写出的识别原文仍可阅读和复用。当前没有单独的“只识别并打开结果”命令；只需要识别时，可以使用下面的 MinerU CLI 示例生成 Markdown，再用 Readex 打开。
 
 MinerU 上游还支持图片和 Office 文档，但插件此入口目前只接受 `.pdf`，没有暴露批量目录识别、页码范围选择或全部 JSON 结构化输出。不要把上游能力直接理解为插件已有的 UI 功能。
 
@@ -144,7 +146,7 @@ curl http://192.168.1.100:8000/health
 
 PowerShell 中可用 `Invoke-RestMethod 'http://192.168.1.100:8000/health'`。插件要求响应包含 `status: "healthy"` 和数值 `protocol_version: 2`；`version`、`queued_tasks`、`processing_tasks` 用于自检展示。协议版本 **2** 与 MinerU 软件版本 **3.4.0** 是不同概念。默认可访问 `/docs` 查看接口；关闭 `MINERU_API_ENABLE_FASTAPI_DOCS` 后该页面不再提供，但 `/health` 仍可检查。
 
-### 3. 配置 Paper Reader
+### 3. 配置 Readex
 
 在配置面板填写 **MinerU API URL**，或初次配置时在 `settings.json` 中加入：
 
@@ -203,7 +205,7 @@ PowerShell 中可用 `Invoke-RestMethod 'http://192.168.1.100:8000/health'`。�
 mineru -p paper.pdf -o mineru-output -b pipeline --effort high -m auto -f true -t true --image-analysis true
 ```
 
-也可以使用 `-b hybrid-engine`，但需要相应模型、依赖和硬件。只想提取 Markdown 时，运行此命令后直接在 Paper Reader 中打开输出 `.md`，无需配置翻译 API。
+也可以使用 `-b hybrid-engine`，但需要相应模型、依赖和硬件。只想提取 Markdown 时，运行此命令后直接在 Readex 中打开输出 `.md`，无需配置翻译 API。
 
 插件配置示例（Windows；将路径中的用户名替换为实际值）：
 
@@ -231,7 +233,7 @@ Linux 可把 `executable` 改为 `/home/YOUR_NAME/.venvs/mineru/bin/mineru`；�
   --image-analysis <imageAnalysis> [-l <lang>]
 ```
 
-3.4.0 MinerU CLI 自身会启动临时本地 API，Paper Reader 不需要额外开启常驻服务。插件从 stdout/stderr 提取版面、公式、OCR、表格等阶段提示；取消时 Windows 终止子进程树，其他平台向直接子进程发送 SIGTERM。CLI 退出后还会检查是否实际产出了 Markdown。
+3.4.0 MinerU CLI 自身会启动临时本地 API，Readex 不需要额外开启常驻服务。插件从 stdout/stderr 提取版面、公式、OCR、表格等阶段提示；取消时 Windows 终止子进程树，其他平台向直接子进程发送 SIGTERM。CLI 退出后还会检查是否实际产出了 Markdown。
 
 ## MinerU 配置项完整说明
 
@@ -269,7 +271,7 @@ Linux 可把 `executable` 改为 `/home/YOUR_NAME/.venvs/mineru/bin/mineru`；�
 
 **常用的跨机器方案是 `apiUrl + hybrid-engine`（或 `pipeline`），阅读端不需要选择 `*-http-client`。** 上游 `mineru-api`（常见端口 8000）接收完整文档任务；`mineru-openai-server`（上游示例端口 30000）服务于 MinerU 内部 VLM 推理；Gradio（常见端口 7860）是另一套用户界面。
 
-虽然插件下拉框列出了 `*-http-client`，当前插件没有独立的 `-u/--url`、`server_url` 设置：本地 CLI 参数与直接 API 表单均未传递它。因此不能仅通过更改下拉框完成这种部署，也不能把推理端口填到 `apiUrl`。需要此高级模式时请自行调用上游 CLI，并用 Paper Reader 打开结果；标准插件接入优先使用 `mineru-api` + engine/pipeline。
+虽然插件下拉框列出了 `*-http-client`，当前插件没有独立的 `-u/--url`、`server_url` 设置：本地 CLI 参数与直接 API 表单均未传递它。因此不能仅通过更改下拉框完成这种部署，也不能把推理端口填到 `apiUrl`。需要此高级模式时请自行调用上游 CLI，并用 Readex 打开结果；标准插件接入优先使用 `mineru-api` + engine/pipeline。
 
 ## 模型下载、离线模型与 GPU
 
@@ -303,7 +305,7 @@ mineru-models-download
 
 上例为 `mineru.json` 的相关字段示意，请保留现有文件其他配置，将路径替换为下载工具输出的实际模型根目录。然后本地插件设置 `paper-reader.mineru.modelSource=local`；远端服务则设置 `MINERU_MODEL_SOURCE=local` 后启动。Windows 默认配置文件为 `%USERPROFILE%\mineru.json`，Linux 为 `~/mineru.json`；`MINERU_TOOLS_CONFIG_JSON` 可指定其他配置路径，必须在对应进程环境中设置。
 
-MinerU 配置文件还支持 LaTeX 分隔符和 LLM 辅助标题分级等上游能力。为配合论文 Markdown 编辑流程，建议保留默认行内 `$...$` 和独立 `$$...$$` 分隔符。MinerU 的标题辅助 LLM 配置与 Paper Reader 的正文翻译 API 相互独立，插件不会替你同步二者的密钥、地址或模型。
+MinerU 配置文件还支持 LaTeX 分隔符和 LLM 辅助标题分级等上游能力。为配合论文 Markdown 编辑流程，建议保留默认行内 `$...$` 和独立 `$$...$$` 分隔符。MinerU 的标题辅助 LLM 配置与 Readex 的正文翻译 API 相互独立，插件不会替你同步二者的密钥、地址或模型。
 
 ### 硬件选择
 
@@ -360,7 +362,7 @@ API 密钥也可通过启动 VS Code 时的环境变量提供，读取顺序是 
 
 ## 自检与使用排查
 
-`Paper Reader: Self Check` 在本地模式尝试执行 `mineru --version`，失败后尝试 `--help`；远端模式检查 `/health` 并显示版本、协议和队列状态。它不会下载所有模型或运行一次完整 PDF 推理，部署后仍建议先用短论文测试完整流程。
+`Readex: Self Check` 在本地模式尝试执行 `mineru --version`，失败后尝试 `--help`；远端模式检查 `/health` 并显示版本、协议和队列状态。它不会下载所有模型或运行一次完整 PDF 推理，部署后仍建议先用短论文测试完整流程。
 
 | 情况 | 处理方法 |
 | --- | --- |
@@ -379,14 +381,14 @@ API 密钥也可通过启动 VS Code 时的环境变量提供，读取顺序是 
 
 ## PDF、Markdown、笔记与 Codex
 
-- **PDF 阅读：** `Paper Reader: Open Current PDF`，或用 PDF 的 `Open With...` 选择 Paper Reader，提供 PDF.js 阅读、选区操作及笔记标记。
-- **Markdown 实时编辑：** `Paper Reader: Open Markdown` 使用 CodeMirror 6 + Lezer 保存原文与编辑状态，按可见区域显示公式、表格、代码块和图片；KaTeX 渲染公式，点击相应内容可切换到源码编辑。也提供 `Paper Reader: Open Markdown Text Preview`。
-- **笔记：** `Paper Reader: Add Note`、`Paper Reader: Open Notes`，可将阅读选区整理为 Markdown 笔记，并查看知识图谱。
-- **Codex 联动：** PDF、Markdown 和普通代码选区可经命令发送到官方 `openai.chatgpt` 扩展。需单独安装该扩展；Paper Reader 使用公开命令及文档桥接，不依赖闭源内部 API。
+- **PDF 阅读：** `Readex: Open Current PDF`，或用 PDF 的 `Open With...` 选择 Readex，提供 PDF.js 阅读、选区操作及笔记标记。
+- **Markdown 实时编辑：** `Readex: Open Markdown` 使用 CodeMirror 6 + Lezer 保存原文与编辑状态，按可见区域显示公式、表格、代码块和图片；KaTeX 渲染公式，点击相应内容可切换到源码编辑。也提供 `Readex: Open Markdown Text Preview`。
+- **笔记：** `Readex: Add Note`、`Readex: Open Notes`，可将阅读选区整理为 Markdown 笔记，并查看知识图谱。
+- **Codex 联动：** PDF、Markdown 和普通代码选区可经命令发送到官方 `openai.chatgpt` 扩展。需单独安装该扩展；Readex 使用公开命令及文档桥接，不依赖闭源内部 API。
 
 ## Markdown 编辑器
 
-`Paper Reader: Open Markdown` 打开的是一个**块级实时预览**编辑器：正文、标题、引用、代码块、公式和表格都按渲染结果呈现，同时保留原文——你看到的是排版，存盘的是 Markdown。
+`Readex: Open Markdown` 打开的是一个**块级实时预览**编辑器：正文、标题、引用、代码块、公式和表格都按渲染结果呈现，同时保留原文——你看到的是排版，存盘的是 Markdown。
 
 ### 公式格式
 
@@ -400,7 +402,7 @@ API 密钥也可通过启动 VS Code 时的环境变量提供，读取顺序是 
 | `\[...\]` | 块级 | 单行或跨行，不再自动改成 `$$...$$` |
 | `\begin{equation}...\end{equation}` | 块级 | 也支持 `equation*`、`align`、`align*`、`gather`、`multline`、`eqnarray`、`displaymath`，以及 `aligned`、`array`、`cases`、`matrix` 等环境 |
 
-块级公式的起始分隔符需要位于行首（允许缩进），结束分隔符位于行尾；`$$...$$` 写在一行时整行作为块级公式。代码块和行内代码里的公式标记保持原样，不会渲染。等宽写法 `\[...\]` 如需统一成 `$$`，可手动执行 `Paper Reader: Normalize Markdown Math`，该命令不会自动运行。
+块级公式的起始分隔符需要位于行首（允许缩进），结束分隔符位于行尾；`$$...$$` 写在一行时整行作为块级公式。代码块和行内代码里的公式标记保持原样，不会渲染。等宽写法 `\[...\]` 如需统一成 `$$`，可手动执行 `Readex: Normalize Markdown Math`，该命令不会自动运行。
 
 独立成行的公式块（`$$...$$`、`\[...\]`、LaTeX 环境）右上角、表格右侧（表头行旁边）各有一个**复制按钮**，点击会把该块的完整 Markdown 源码复制到剪贴板，按钮短暂变成对勾；复制不会触发表格的点击编辑或公式的源码切换。
 
@@ -471,7 +473,7 @@ API 密钥也可通过启动 VS Code 时的环境变量提供，读取顺序是 
 
 **源码切换**
 
-需要手工调整表格 Markdown 时，用工具栏的表格源码按钮或 `Paper Reader: Normalize Markdown Math` 等命令显式进入源码编辑；光标或选区在表格中移动**不会**导致表格退回源码。
+需要手工调整表格 Markdown 时，用工具栏的表格源码按钮或 `Readex: Normalize Markdown Math` 等命令显式进入源码编辑；光标或选区在表格中移动**不会**导致表格退回源码。
 
 ## 开发与验证
 
@@ -483,7 +485,7 @@ npm run compile
 npm run build:markdown
 ```
 
-按 `F5` 启动 Extension Development Host，在新窗口中用 Paper Reader 打开文件。Webview 调试使用 `Developer: Open Webview Developer Tools`。打包命令：
+按 `F5` 启动 Extension Development Host，在新窗口中用 Readex 打开文件。Webview 调试使用 `Developer: Open Webview Developer Tools`。打包命令：
 
 ```bash
 npm run package
@@ -592,4 +594,4 @@ Windows 集成测试可用 `VSCODE_TEST_EXECUTABLE` 指定实际 `Code.exe` 路�
 
 ## License
 
-Paper Reader 许可证见 [LICENSE](LICENSE)，第三方声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。MinerU、模型和推理依赖适用各自许可证，请以对应上游发布为准。
+Readex 许可证见 [LICENSE](LICENSE)，第三方声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。MinerU、模型和推理依赖适用各自许可证，请以对应上游发布为准。

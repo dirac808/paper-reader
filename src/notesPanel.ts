@@ -13,7 +13,7 @@ export class NotesPanel {
 
     const panel = vscode.window.createWebviewPanel(
       NotesPanel.viewType,
-      'Paper Reader Notes',
+      'Readex Notes',
       vscode.ViewColumn.Beside,
       {
         enableScripts: true,
@@ -100,7 +100,7 @@ export class NotesPanel {
 <body>
   <div class="toolbar">
     <button id="save">Save</button>
-    <div class="title" id="title">Paper Reader Notes</div>
+    <div class="title" id="title">Readex Notes</div>
     <div class="status" id="status">Loading</div>
   </div>
   <textarea id="editor"></textarea>

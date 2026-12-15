@@ -1,8 +1,8 @@
 {
   "name": "paper-reader",
-  "displayName": "Paper Reader",
-  "description": "A VS Code research paper reader with PDF viewing, Codex context actions, MinerU extraction, and AI translation.",
-  "version": "1.9.20",
+  "displayName": "Readex",
+  "description": "Readex is a VS Code research paper reader with PDF viewing, Codex context actions, MinerU extraction, and AI translation.",
+  "version": "1.9.21",
   "publisher": "dirac808",
   "license": "MIT",
   "homepage": "https://github.com/dirac808/paper-reader#readme",
@@ -62,7 +62,7 @@
       "activitybar": [
         {
           "id": "paper-reader",
-          "title": "Paper Reader",
+          "title": "Readex",
           "icon": "media/paper-reader.svg"
         }
       ]
@@ -79,7 +79,7 @@
     "customEditors": [
       {
         "viewType": "dipe.paperReader",
-        "displayName": "Paper Reader",
+        "displayName": "Readex",
         "priority": "default",
         "selector": [
           {
@@ -89,7 +89,7 @@
       },
       {
         "viewType": "paper-reader.markdownEditor",
-        "displayName": "Paper Reader Markdown",
+        "displayName": "Readex Markdown",
         "priority": "default",
         "selector": [
           {
@@ -104,63 +104,63 @@
     "commands": [
       {
         "command": "dipe-paper-reader.openPdf",
-        "title": "Paper Reader: Open Current PDF"
+        "title": "Readex: Open Current PDF"
       },
       {
         "command": "dipe-paper-reader.testSendToCodex",
-        "title": "Paper Reader: Test Send Selection to Codex"
+        "title": "Readex: Test Send Selection to Codex"
       },
       {
         "command": "dipe-paper-reader.sendSelectionToCodex",
-        "title": "Paper Reader: Send Selection to Codex"
+        "title": "Readex: Send Selection to Codex"
       },
       {
         "command": "dipe-paper-reader.openMarkdownWysiwyg",
-        "title": "Paper Reader: Open Markdown"
+        "title": "Readex: Open Markdown"
       },
       {
         "command": "dipe-paper-reader.startCursorDiagnostic",
-        "title": "Paper Reader: Start Cursor Diagnostic"
+        "title": "Readex: Start Cursor Diagnostic"
       },
       {
         "command": "dipe-paper-reader.stopCursorDiagnostic",
-        "title": "Paper Reader: Stop Cursor Diagnostic"
+        "title": "Readex: Stop Cursor Diagnostic"
       },
       {
         "command": "dipe-paper-reader.openMarkdownTextPreview",
-        "title": "Paper Reader: Open Markdown Text Preview"
+        "title": "Readex: Open Markdown Text Preview"
       },
       {
         "command": "dipe-paper-reader.normalizeMarkdownMath",
-        "title": "Paper Reader: Normalize Markdown Math"
+        "title": "Readex: Normalize Markdown Math"
       },
       {
         "command": "dipe-paper-reader.selfCheck",
-        "title": "Paper Reader: Self Check"
+        "title": "Readex: Self Check"
       },
       {
         "command": "dipe-paper-reader.openConfiguration",
-        "title": "Paper Reader: Open Configuration"
+        "title": "Readex: Open Configuration"
       },
       {
         "command": "dipe-paper-reader.openNotes",
-        "title": "Paper Reader: Open Notes"
+        "title": "Readex: Open Notes"
       },
       {
         "command": "dipe-paper-reader.addSelectionToNotes",
-        "title": "Paper Reader: Add Note"
+        "title": "Readex: Add Note"
       },
       {
         "command": "dipe-paper-reader.openKnowledgeGraph",
-        "title": "Paper Reader: Open Knowledge Graph"
+        "title": "Readex: Open Knowledge Graph"
       },
       {
         "command": "dipe-paper-reader.translateCurrentPdf",
-        "title": "Paper Reader: Translate Current PDF"
+        "title": "Readex: Translate Current PDF"
       },
       {
         "command": "dipe-paper-reader.batchParsePdfs",
-        "title": "Paper Reader: 批量解析 PDF 为 Markdown"
+        "title": "Readex: 批量解析 PDF 为 Markdown"
       }
     ],
     "menus": {
@@ -211,7 +211,7 @@
     },
     "configuration": {
       "type": "object",
-      "title": "Paper Reader",
+      "title": "Readex",
       "properties": {
         "paper-reader.default.cursor": {
           "markdownDescription": "The default cursor tool for preview.",
@@ -274,24 +274,24 @@
           "default": "你是科研论文 Markdown 正文翻译引擎。\n你会收到 JSON 数组，每个对象格式为 {\"id\":\"S0\",\"text\":\"英文正文\"}。\n请把每个 text 的英文学术正文准确翻译成中文。\n必须返回合法 JSON 数组，格式为 [{\"id\":\"S0\",\"translation\":\"译文\"}]。\n每个输入 id 必须且只能在输出中出现一次，不要遗漏、合并或新增 id。\n必须原样保留所有 {{PAPER_READER_INLINE_KEEP_0}} 和 {{PAPER_READER_KEEP_BLOCK_0}} 形式的占位符。\n必须保留公式、变量名、引用编号、人名、机构名、专有名词、缩写和数字。\n不要翻译占位符，不要添加解释，不要输出 Markdown 代码块，只输出 JSON 数组。"
         },
         "paper-reader.ai.translationConcurrency": {
-          "markdownDescription": "Maximum concurrent AI requests for full PDF translation. Increase for speed; lower it if other Paper Reader actions feel delayed while translating.",
+          "markdownDescription": "Maximum concurrent AI requests for full PDF translation. Increase for speed; lower it if other Readex actions feel delayed while translating.",
           "type": "number",
           "default": 6,
           "minimum": 1,
           "maximum": 20
         },
         "paper-reader.selectionTranslation.apiKey": {
-          "markdownDescription": "Optional OpenAI-compatible API key for PDF selection translation. Leave empty to inherit Paper Reader AI API key. You can also set `PAPER_READER_SELECTION_AI_API_KEY`.",
+          "markdownDescription": "Optional OpenAI-compatible API key for PDF selection translation. Leave empty to inherit Readex AI API key. You can also set `PAPER_READER_SELECTION_AI_API_KEY`.",
           "type": "string",
           "default": ""
         },
         "paper-reader.selectionTranslation.baseUrl": {
-          "markdownDescription": "Optional OpenAI-compatible API base URL for PDF selection translation. Leave empty to inherit Paper Reader AI base URL.",
+          "markdownDescription": "Optional OpenAI-compatible API base URL for PDF selection translation. Leave empty to inherit Readex AI base URL.",
           "type": "string",
           "default": ""
         },
         "paper-reader.selectionTranslation.model": {
-          "markdownDescription": "Optional model for PDF selection translation. Leave empty to inherit Paper Reader AI model.",
+          "markdownDescription": "Optional model for PDF selection translation. Leave empty to inherit Readex AI model.",
           "type": "string",
           "default": ""
         },
@@ -311,7 +311,7 @@
           "default": true
         },
         "paper-reader.markdown.editMode": {
-          "markdownDescription": "Default edit mode for the Paper Reader Markdown editor. `wysiwyg` is closest to Typora; `ir` keeps more Markdown source markers visible.",
+          "markdownDescription": "Default edit mode for the Readex Markdown editor. `wysiwyg` is closest to Typora; `ir` keeps more Markdown source markers visible.",
           "type": "string",
           "default": "wysiwyg",
           "enum": [
@@ -320,7 +320,7 @@
           ]
         },
         "paper-reader.markdown.editorTheme": {
-          "markdownDescription": "Theme for the Paper Reader Markdown editor.",
+          "markdownDescription": "Theme for the Readex Markdown editor.",
           "type": "string",
           "default": "Auto",
           "enum": [
@@ -337,7 +337,7 @@
           ]
         },
         "paper-reader.markdown.codeMirrorTheme": {
-          "markdownDescription": "Code block theme for the Paper Reader Markdown editor.",
+          "markdownDescription": "Code block theme for the Readex Markdown editor.",
           "type": "string",
           "default": "Auto",
           "enum": [
@@ -355,7 +355,7 @@
           ]
         },
         "paper-reader.markdown.mermaidTheme": {
-          "markdownDescription": "Mermaid diagram theme for the Paper Reader Markdown editor.",
+          "markdownDescription": "Mermaid diagram theme for the Readex Markdown editor.",
           "type": "string",
           "default": "Auto",
           "enum": [
@@ -371,21 +371,21 @@
           ]
         },
         "paper-reader.markdown.bodyFontSize": {
-          "markdownDescription": "Body text size in the Paper Reader Markdown editor.",
+          "markdownDescription": "Body text size in the Readex Markdown editor.",
           "type": "number",
           "default": 14,
           "minimum": 10,
           "maximum": 32
         },
         "paper-reader.markdown.inlineMathFontSize": {
-          "markdownDescription": "Inline formula size in the Paper Reader Markdown editor.",
+          "markdownDescription": "Inline formula size in the Readex Markdown editor.",
           "type": "number",
           "default": 15,
           "minimum": 10,
           "maximum": 32
         },
         "paper-reader.markdown.displayMathFontSize": {
-          "markdownDescription": "Display formula size in the Paper Reader Markdown editor.",
+          "markdownDescription": "Display formula size in the Readex Markdown editor.",
           "type": "number",
           "default": 18,
           "minimum": 10,
@@ -444,7 +444,7 @@
           ]
         },
         "paper-reader.mineru.apiUrl": {
-          "markdownDescription": "Optional MinerU 4.x API base URL (for example `http://100.104.70.99:8003/`). When configured, Paper Reader uploads PDFs directly and does not require MinerU, Python, CUDA, or model files on this computer. The server must expose the MinerU 4.x Tasks API (`/v1/tasks`).",
+          "markdownDescription": "Optional MinerU 4.x API base URL (for example `http://100.104.70.99:8003/`). When configured, Readex uploads PDFs directly and does not require MinerU, Python, CUDA, or model files on this computer. The server must expose the MinerU 4.x Tasks API (`/v1/tasks`).",
           "type": "string",
           "default": "http://100.104.70.99:8003/"
         },

@@ -84,7 +84,7 @@ async function checkAi(): Promise<CheckResult> {
       ok: false,
       detail: formatError(error),
       solution:
-        'Check Paper Reader AI settings: baseUrl must point to an OpenAI-compatible endpoint, apiKey must be valid, and model must exist for that provider.',
+        'Check Readex AI settings: baseUrl must point to an OpenAI-compatible endpoint, apiKey must be valid, and model must exist for that provider.',
     };
   }
 }
@@ -128,7 +128,7 @@ async function checkMinerU(): Promise<CheckResult> {
       detail: formatError(error),
       solution: config.apiUrl.trim()
         ? 'Check the MinerU API URL, Tailscale connectivity, and the MinerU service on the remote GPU host.'
-        : 'Check Paper Reader MinerU executable. Set it to mineru or the full path of a local MinerU CLI.',
+        : 'Check Readex MinerU executable. Set it to mineru or the full path of a local MinerU CLI.',
     };
   }
 }
@@ -178,9 +178,9 @@ function writeResult(output: vscode.OutputChannel, result: CheckResult): void {
 }
 
 export async function runSelfCheck(): Promise<void> {
-  const output = vscode.window.createOutputChannel('Paper Reader');
+  const output = vscode.window.createOutputChannel('Readex');
   output.clear();
-  output.appendLine('Paper Reader self check');
+  output.appendLine('Readex self check');
   output.appendLine(new Date().toISOString());
   output.appendLine('');
   output.show(true);
@@ -188,7 +188,7 @@ export async function runSelfCheck(): Promise<void> {
   await vscode.window.withProgress(
     {
       location: vscode.ProgressLocation.Notification,
-      title: 'Paper Reader self check',
+      title: 'Readex self check',
       cancellable: false,
     },
     async (progress) => {
@@ -209,12 +209,12 @@ export async function runSelfCheck(): Promise<void> {
       const failed = results.filter((result) => !result.ok);
       if (failed.length) {
         vscode.window.showWarningMessage(
-          `Paper Reader self check found ${failed.length} issue(s). See Output > Paper Reader.`
+          `Readex self check found ${failed.length} issue(s). See Output > Readex.`
         );
         return;
       }
 
-      vscode.window.showInformationMessage('Paper Reader self check passed.');
+      vscode.window.showInformationMessage('Readex self check passed.');
     }
   );
 }

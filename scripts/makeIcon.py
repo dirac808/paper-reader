@@ -1,4 +1,4 @@
-"""Generate the Paper Reader icon.
+"""Generate the Readex icon.
 
 VS Code's activity bar icons are flat, single-colour line glyphs on dark chrome,
 so the mark is the official Codicon "book" in the editor's icon grey (#CCCCCC),

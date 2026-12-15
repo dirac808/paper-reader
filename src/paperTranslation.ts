@@ -59,7 +59,7 @@ function appendBoundedLog(current: string, chunk: string): string {
 }
 
 function cancellationError(): Error {
-  return new Error('Paper Reader operation was cancelled.');
+  return new Error('Readex operation was cancelled.');
 }
 
 function terminateChildProcess(
@@ -703,7 +703,7 @@ export async function translatePdfToMarkdownWindow(
   await vscode.window.withProgress(
     {
       location: vscode.ProgressLocation.Notification,
-      title: 'Paper Reader translating PDF',
+      title: 'Readex translating PDF',
       cancellable: true,
     },
     async (progress, cancellation) => {

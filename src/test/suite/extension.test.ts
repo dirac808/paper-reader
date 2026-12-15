@@ -80,7 +80,7 @@ async function removeDirectory(directory: string): Promise<void> {
   }
 }
 
-suite('Paper Reader extension integration', () => {
+suite('Readex extension integration', () => {
   teardown(async () => {
     await closeAllEditors();
   });
@@ -108,7 +108,7 @@ suite('Paper Reader extension integration', () => {
     }
   });
 
-  test('opens the repository PDF in the Paper Reader custom editor', async function () {
+  test('opens the repository PDF in the Readex custom editor', async function () {
     this.timeout(20_000);
     const pdfPath = process.env.PAPER_READER_TEST_PDF;
     assert.ok(
@@ -149,7 +149,7 @@ suite('Paper Reader extension integration', () => {
     );
   });
 
-  test('opens and edits Markdown in the Paper Reader custom editor', async function () {
+  test('opens and edits Markdown in the Readex custom editor', async function () {
     this.timeout(20_000);
     const directory = await fs.promises.mkdtemp(
       path.join(os.tmpdir(), 'paper-reader-integration-')
@@ -189,7 +189,7 @@ suite('Paper Reader extension integration', () => {
     }
   });
 
-  test('opens note Markdown with the Paper Reader custom editor', async function () {
+  test('opens note Markdown with the Readex custom editor', async function () {
     this.timeout(20_000);
     const directory = await fs.promises.mkdtemp(
       path.join(os.tmpdir(), 'paper-reader-note-integration-')
@@ -224,7 +224,7 @@ suite('Paper Reader extension integration', () => {
           break;
         }
       }
-      assert.ok(noteTab, 'Paper Reader note tab did not open.');
+      assert.ok(noteTab, 'Readex note tab did not open.');
       assert.strictEqual(
         (noteTab.input as { viewType?: string }).viewType,
         'paper-reader.markdownEditor'

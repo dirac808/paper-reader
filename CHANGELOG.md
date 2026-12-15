@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.21 (2026/12/15)
+
+- Renamed the extension display name and user-visible labels from Paper Reader to Readex: the Extensions panel name, activity-bar view title, configuration page title, command palette labels, custom editor names, webview panel titles, notifications, diagnostics output channel, README and notices.
+- Compatibility: the extension ID stays `dirac808.paper-reader`; setting keys (`paper-reader.*`), command IDs, custom-editor/view IDs, storage paths and environment variables are unchanged, so existing installs, settings, keybindings and notes continue to work.
+- Tests updated for the renamed labels; no behavior changes.
 ## 1.9.20 (2026/12/15)
 
 - Fixed pasting a copied table under a table inserting nothing on Windows. Clipboard text arrives

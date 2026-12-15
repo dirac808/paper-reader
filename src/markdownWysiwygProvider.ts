@@ -247,7 +247,7 @@ export async function openMarkdownNote(
     );
   } catch {
     vscode.window.showInformationMessage(
-      'Paper Reader note opened in the current window.'
+      'Readex note opened in the current window.'
     );
   }
 }
@@ -262,7 +262,7 @@ export class MarkdownWysiwygProvider
   private static getCursorDiagnosticOutput(): vscode.OutputChannel {
     if (!MarkdownWysiwygProvider.cursorDiagnosticOutput) {
       MarkdownWysiwygProvider.cursorDiagnosticOutput = vscode.window.createOutputChannel(
-        'Paper Reader Cursor Diagnostic'
+        'Readex Cursor Diagnostic'
       );
     }
     return MarkdownWysiwygProvider.cursorDiagnosticOutput;
@@ -272,7 +272,7 @@ export class MarkdownWysiwygProvider
     const panel = MarkdownWysiwygProvider.latestPanel;
     if (!panel) {
       vscode.window.showErrorMessage(
-        'Open a Paper Reader Markdown editor before starting cursor diagnostics.'
+        'Open a Readex Markdown editor before starting cursor diagnostics.'
       );
       return;
     }
@@ -290,7 +290,7 @@ export class MarkdownWysiwygProvider
     const panels = [...MarkdownWysiwygProvider.diagnosticPanels];
     if (!panels.length) {
       vscode.window.showInformationMessage(
-        'No Paper Reader cursor diagnostic is currently recording.'
+        'No Readex cursor diagnostic is currently recording.'
       );
       return;
     }
@@ -508,7 +508,7 @@ export class MarkdownWysiwygProvider
           case 'addSelectionToNotes':
             if (!message.content || typeof message.content !== 'object') {
               vscode.window.showErrorMessage(
-                'Please select Markdown text to create a Paper Reader note.'
+                'Please select Markdown text to create a Readex note.'
               );
               break;
             }
@@ -517,7 +517,7 @@ export class MarkdownWysiwygProvider
               const selectedText = String(anchor.selectedText || '').trim();
               if (!selectedText) {
                 vscode.window.showErrorMessage(
-                  'Please select Markdown text to create a Paper Reader note.'
+                  'Please select Markdown text to create a Readex note.'
                 );
                 break;
               }
@@ -590,7 +590,7 @@ export class MarkdownWysiwygProvider
             break;
           case 'insertImage':
             vscode.window.showInformationMessage(
-              'Paper Reader Markdown image picker is not enabled yet. Drag an image into the editor instead.'
+              'Readex Markdown image picker is not enabled yet. Drag an image into the editor instead.'
             );
             break;
           case 'editInVSCode':
@@ -623,7 +623,7 @@ export class MarkdownWysiwygProvider
         }
       } catch (error) {
         vscode.window.showErrorMessage(
-          `Paper Reader Markdown editor error: ${
+          `Readex Markdown editor error: ${
             error instanceof Error ? error.message : String(error)
           }`
         );

@@ -76,7 +76,7 @@ export class PdfPreview extends Disposable {
               state: 'error',
               details,
             });
-            console.error(`[Paper Reader Webview] ${details}`);
+            console.error(`[Readex Webview] ${details}`);
             break;
           }
           case 'webviewReady': {

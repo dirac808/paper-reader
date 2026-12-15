@@ -86,7 +86,7 @@ async function normalizeMarkdownMathFile(resource?: vscode.Uri): Promise<void> {
   const result = normalizeMarkdownMathDelimiters(document.getText());
   if (result.changedBlocks === 0) {
     vscode.window.showInformationMessage(
-      'Paper Reader found no \\[...\\] display math blocks to normalize.'
+      'Readex found no \\[...\\] display math blocks to normalize.'
     );
     return;
   }
@@ -103,7 +103,7 @@ async function normalizeMarkdownMathFile(resource?: vscode.Uri): Promise<void> {
   }
   await document.save();
   vscode.window.showInformationMessage(
-    `Paper Reader normalized ${result.changedBlocks} Markdown math block${
+    `Readex normalized ${result.changedBlocks} Markdown math block${
       result.changedBlocks === 1 ? '' : 's'
     } to $$.`
   );
@@ -161,11 +161,11 @@ async function openMarkdownTextPreview(resource?: vscode.Uri): Promise<void> {
   );
   if (!scrollPreviewWithEditor || !scrollEditorWithPreview) {
     vscode.window.showWarningMessage(
-      'Paper Reader opened native Markdown text preview, but VS Code Markdown preview scroll sync is disabled in settings.'
+      'Readex opened native Markdown text preview, but VS Code Markdown preview scroll sync is disabled in settings.'
     );
   } else if (!openedFloatingWindow) {
     vscode.window.showInformationMessage(
-      'Paper Reader opened Markdown text preview in the current window. Your VS Code version did not move the editor group into a floating window automatically.'
+      'Readex opened Markdown text preview in the current window. Your VS Code version did not move the editor group into a floating window automatically.'
     );
   }
 }
@@ -262,7 +262,7 @@ export function activate(
     vscode.commands.registerCommand(
       'dipe-paper-reader.testSendToCodex',
       async () => {
-        await sendPdfSelectionToCodex('This is a Paper Reader bridge test.');
+        await sendPdfSelectionToCodex('This is a Readex bridge test.');
       }
     )
   );
@@ -290,14 +290,14 @@ export function activate(
           const uri = resource || vscode.window.activeTextEditor?.document.uri;
           if (!uri || !/\.(md|markdown)$/i.test(uri.fsPath || uri.path)) {
             vscode.window.showErrorMessage(
-              'Please select a Markdown file to open with Paper Reader.'
+              'Please select a Markdown file to open with Readex.'
             );
             return;
           }
           await openMarkdownWysiwyg(uri);
         } catch (error) {
           vscode.window.showErrorMessage(
-            `Unable to open Paper Reader Markdown editor: ${
+            `Unable to open Readex Markdown editor: ${
               error instanceof Error ? error.message : String(error)
             }`
           );
@@ -313,7 +313,7 @@ export function activate(
           await openMarkdownTextPreview(resource);
         } catch (error) {
           vscode.window.showErrorMessage(
-            `Unable to open Paper Reader Markdown text preview: ${
+            `Unable to open Readex Markdown text preview: ${
               error instanceof Error ? error.message : String(error)
             }`
           );
@@ -343,7 +343,7 @@ export function activate(
         await runSelfCheck();
       } catch (error) {
         vscode.window.showErrorMessage(
-          `Unable to run Paper Reader self check: ${
+          `Unable to run Readex self check: ${
             error instanceof Error ? error.message : String(error)
           }`
         );
@@ -364,7 +364,7 @@ export function activate(
         NotesPanel.show(context, await getNoteStore());
       } catch (error) {
         vscode.window.showErrorMessage(
-          `Unable to open Paper Reader notes: ${
+          `Unable to open Readex notes: ${
             error instanceof Error ? error.message : String(error)
           }`
         );
@@ -383,7 +383,7 @@ export function activate(
             editor.document.languageId !== 'markdown'
           ) {
             vscode.window.showErrorMessage(
-              'Please select Markdown text to create a Paper Reader note.'
+              'Please select Markdown text to create a Readex note.'
             );
             return;
           }
@@ -391,7 +391,7 @@ export function activate(
           const selectedText = editor.document.getText(editor.selection).trim();
           if (!selectedText) {
             vscode.window.showErrorMessage(
-              'Please select Markdown text to create a Paper Reader note.'
+              'Please select Markdown text to create a Readex note.'
             );
             return;
           }
@@ -413,7 +413,7 @@ export function activate(
           vscode.window.showInformationMessage('Markdown note created.');
         } catch (error) {
           vscode.window.showErrorMessage(
-            `Unable to create Paper Reader Markdown note: ${
+            `Unable to create Readex Markdown note: ${
               error instanceof Error ? error.message : String(error)
             }`
           );
@@ -429,7 +429,7 @@ export function activate(
           GraphPanel.show(await getNoteStore());
         } catch (error) {
           vscode.window.showErrorMessage(
-            `Unable to open Paper Reader knowledge graph: ${
+            `Unable to open Readex knowledge graph: ${
               error instanceof Error ? error.message : String(error)
             }`
           );
@@ -452,7 +452,7 @@ export function activate(
           const taskKey = uri.fsPath;
           if (activeTranslationTasks.has(taskKey)) {
             vscode.window.showInformationMessage(
-              'Paper Reader is already translating this PDF.'
+              'Readex is already translating this PDF.'
             );
             return;
           }
@@ -461,7 +461,7 @@ export function activate(
             .catch((error) => {
               if (isCancellationError(error)) {
                 vscode.window.showInformationMessage(
-                  'Paper Reader PDF translation cancelled.'
+                  'Readex PDF translation cancelled.'
                 );
                 return;
               }
@@ -475,7 +475,7 @@ export function activate(
               activeTranslationTasks.delete(taskKey);
             });
           vscode.window.showInformationMessage(
-            'Paper Reader started PDF translation in the background.'
+            'Readex started PDF translation in the background.'
           );
         } catch (error) {
           vscode.window.showErrorMessage(
@@ -531,7 +531,7 @@ async function runBatchParse(initial: vscode.Uri[]): Promise<void> {
     await vscode.window.withProgress(
       {
         location: vscode.ProgressLocation.Notification,
-        title: `Paper Reader 批量解析 ${picked.length} 个 PDF`,
+        title: `Readex 批量解析 ${picked.length} 个 PDF`,
         cancellable: true,
       },
       async (progress, cancellation) => {

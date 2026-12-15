@@ -86,7 +86,7 @@ function postJson<T>(
 ): Promise<T> {
   return new Promise((resolve, reject) => {
     if (cancellation?.isCancellationRequested) {
-      reject(new Error('Paper Reader operation was cancelled.'));
+      reject(new Error('Readex operation was cancelled.'));
       return;
     }
     const endpoint = new URL(path, baseUrl);
@@ -164,11 +164,11 @@ function postJson<T>(
     request.on('error', (error) => finish(() => reject(error)));
     cancellationState.subscription = cancellation?.onCancellationRequested(
       () => {
-        request.destroy(new Error('Paper Reader operation was cancelled.'));
+        request.destroy(new Error('Readex operation was cancelled.'));
       }
     );
     if (cancellation?.isCancellationRequested) {
-      request.destroy(new Error('Paper Reader operation was cancelled.'));
+      request.destroy(new Error('Readex operation was cancelled.'));
       return;
     }
     request.write(payload);
@@ -689,7 +689,7 @@ async function translateBatchWithRecovery(
 
   for (let attempt = 0; attempt < 2 && missingUnits.length; attempt += 1) {
     if (cancellation?.isCancellationRequested) {
-      throw new Error('Paper Reader operation was cancelled.');
+      throw new Error('Readex operation was cancelled.');
     }
     const recovered = await requestTranslationBatch(
       missingUnits,
@@ -741,7 +741,7 @@ async function translateMarkdownUnits(
 
   const translateNextBatch = async (): Promise<void> => {
     if (cancellation?.isCancellationRequested) {
-      throw new Error('Paper Reader operation was cancelled.');
+      throw new Error('Readex operation was cancelled.');
     }
     const index = nextBatchIndex;
     nextBatchIndex += 1;
@@ -893,7 +893,7 @@ export async function testAiConnection(config: AiConfig): Promise<void> {
   const { apiKey, baseUrl, model } = config;
   if (!apiKey) {
     throw new Error(
-      `${getMissingApiKeyMessage()} Solution: open Settings and set Paper Reader > AI: Api Key.`
+      `${getMissingApiKeyMessage()} Solution: open Settings and set Readex > AI: Api Key.`
     );
   }
 

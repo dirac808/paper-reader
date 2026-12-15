@@ -86,7 +86,7 @@ type YauzlModule = {
 const yauzl = require('yauzl') as YauzlModule;
 
 function cancellationError(): Error {
-  return new Error('Paper Reader operation was cancelled.');
+  return new Error('Readex operation was cancelled.');
 }
 
 function normalizeApiUrl(rawUrl: string): URL {

@@ -1,6 +1,6 @@
 # Publishing to the VS Code Marketplace
 
-This document is the checklist for publishing Paper Reader. The repository side is ready; only the
+This document is the checklist for publishing Readex. The repository side is ready; only the
 account steps need a human, because they are tied to a Microsoft identity and cannot be automated.
 
 Extension ID: `dirac808.paper-reader`
@@ -19,7 +19,7 @@ Extension ID: `dirac808.paper-reader`
 1. **Create the publisher.** Sign in at <https://marketplace.visualstudio.com/manage> with the
    Microsoft account that should own the extension, then choose **Create publisher**:
    - ID: `dirac808`
-   - Name: `Paper Reader`
+   - Name: `Readex`
 
    The ID must match `publisher` in `package.json` exactly. Changing it later creates a different
    extension, and existing installations would not update.

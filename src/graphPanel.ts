@@ -14,7 +14,7 @@ export class GraphPanel {
 
     const panel = vscode.window.createWebviewPanel(
       GraphPanel.viewType,
-      'Paper Reader Knowledge Graph',
+      'Readex Knowledge Graph',
       vscode.ViewColumn.Beside,
       {
         enableScripts: true,

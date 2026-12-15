@@ -420,7 +420,7 @@ async function saveSettingValues(values: {
 
   if (settingWriteErrors.length) {
     vscode.window.showWarningMessage(
-      'Paper Reader settings were saved internally, but VS Code settings sync reported warnings. Paper Reader will still use the saved values.'
+      'Readex settings were saved internally, but VS Code settings sync reported warnings. Readex will still use the saved values.'
     );
   }
 }
@@ -641,7 +641,7 @@ function getHtml(webview: vscode.Webview): string {
   </style>
 </head>
 <body>
-  <h1>Paper Reader Configuration</h1>
+  <h1>Readex Configuration</h1>
   ${sections}
   <div class="actions">
     <button id="save">Save</button>
@@ -762,7 +762,7 @@ async function handleConfigurationMessage(
         error: messageText,
       });
       vscode.window.showErrorMessage(
-        `Unable to save Paper Reader settings: ${messageText}`
+        `Unable to save Readex settings: ${messageText}`
       );
     }
   } else if (message.command === 'selfCheck') {
@@ -839,7 +839,7 @@ export class ConfigurationPanel {
 
     const panel = vscode.window.createWebviewPanel(
       'paperReaderConfiguration',
-      'Paper Reader Configuration',
+      'Readex Configuration',
       vscode.ViewColumn.Active,
       {
         enableScripts: true,
@@ -864,7 +864,7 @@ class ConfigurationTreeItem extends vscode.TreeItem {
     super('Configuration', vscode.TreeItemCollapsibleState.None);
     this.command = {
       command: 'dipe-paper-reader.openConfiguration',
-      title: 'Open Paper Reader Configuration',
+      title: 'Open Readex Configuration',
     };
   }
 }

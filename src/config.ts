@@ -81,7 +81,7 @@ export function saveStoredSettings(values: {
   [key: string]: StoredSettingValue;
 }): void {
   if (!storageFilePath) {
-    throw new Error('Paper Reader configuration storage is not initialized.');
+    throw new Error('Readex configuration storage is not initialized.');
   }
 
   const nextSettings = {

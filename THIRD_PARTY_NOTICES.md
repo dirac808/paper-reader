@@ -2,7 +2,7 @@
 
 ## Office Viewer Markdown Editor Assets
 
-Paper Reader includes a lightly adapted Markdown editor webview based on assets
+Readex includes a lightly adapted Markdown editor webview based on assets
 from Office Viewer.
 
 - Project: Office Viewer
@@ -38,7 +38,7 @@ SOFTWARE.
 
 ## PDF Viewer (vscode-pdf)
 
-Paper Reader includes the PDF viewer from vscode-pdf.
+Readex includes the PDF viewer from vscode-pdf.
 
 - Project: vscode-pdf
 - Source: https://github.com/tomoki1207/vscode-pdf
@@ -73,7 +73,7 @@ SOFTWARE.
 
 ## PDF.js
 
-Paper Reader includes PDF.js through the PDF viewer above.
+Readex includes PDF.js through the PDF viewer above.
 
 - Project: PDF.js
 - Source: https://github.com/mozilla/pdf.js

@@ -16,7 +16,7 @@ const extensionsDir = path.join(process.env.USERPROFILE, ".vscode", "extensions"
 const installedRoot = path.join(extensionsDir, `dirac808.paper-reader-${shippedVersion}`);
 const extensionRoot = process.env.PAPER_READER_EXTENSION_ROOT || installedRoot;
 if (!fs.existsSync(extensionRoot)) {
-  console.error(`Paper Reader ${shippedVersion} is not installed at ${installedRoot}`);
+  console.error(`Readex ${shippedVersion} is not installed at ${installedRoot}`);
   console.error(`Install it first: code --install-extension paper-reader-${shippedVersion}.vsix --force`);
   process.exit(1);
 }
