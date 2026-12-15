@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.19 (2026/12/15)
+
+- Pasting copied table source immediately under another table now inserts a blank separator automatically. Without it GFM merges the pasted rows into the existing table, and the old widget hid them; afterwards the paste looked empty and the caret appeared misplaced.
+- Block scanning now drops carried blocks superseded by freshly parsed syntax nodes (and deduplicates nodes returned by multiple scan ranges) and refreshes the decoration across the whole new block. A table extended by pasted/typed rows no longer leaves overlapping table blocks or shows a stale body.
+- Tests: Chrome regression pastes a copied table under a table with a single trailing newline (verifying the blank separator, two tables, full cells and controls), and directly inserts adjacent rows to verify one table block with the new rows visible.
 ## 1.9.18 (2026/12/15)
 
 - Fixed copying a table returning stale/truncated Markdown after the table had been edited or after text before it had been edited. Block widget DOM roots keep their original data-from/data-to when CodeMirror reuses the widget and maps the decoration range; the copy button sliced by those stale attributes, so pasting produced an empty or partial table. Ranges are now resynced from the current blocks after every document change.

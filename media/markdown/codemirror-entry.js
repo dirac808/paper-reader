@@ -2687,30 +2687,65 @@ const collectDocumentBlocks = (state, tree, options = {}) => {
       })),
     };
   };
-  const blocks = options.previousBlocks
-    ? options.previousBlocks
-      .filter((block) => !touchedOldRanges.some((range) =>
+  const blocks = [];
+  const carriedBlocks = new Set();
+  if (options.previousBlocks) {
+    const seenCarried = new Set();
+    for (const block of options.previousBlocks) {
+      if (touchedOldRanges.some((range) =>
         range.from < block.to && range.to > block.from ||
-        range.from === range.to && range.from > block.from && range.from < block.to))
-      .map((block) => ({
+        range.from === range.to && range.from > block.from && range.from < block.to)) {
+        continue;
+      }
+      const mapped = {
         ...block,
         from: options.changes.mapPos(block.from, 1),
         to: options.changes.mapPos(block.to, -1),
         source: block.type === 'table'
           ? mapTableSourceRanges(block.source, options.changes)
           : block.source,
-      }))
-    : [];
+      };
+      const key = `${mapped.type}:${mapped.from}:${mapped.to}`;
+      if (seenCarried.has(key)) continue;
+      seenCarried.add(key);
+      blocks.push(mapped);
+      carriedBlocks.add(mapped);
+    }
+  }
+  // A carried block can be superseded by a freshly parsed block whose syntax node grew past the
+  // old range (for example pasting table rows right under a table). Drop only the carried copy;
+  // blocks parsed in this pass still protect each other through isInsideAnyBlock.
+  const removeCarriedOverlap = (type, from, to) => {
+    for (let index = blocks.length - 1; index >= 0; index -= 1) {
+      const block = blocks[index];
+      if (carriedBlocks.has(block) && block.type === type &&
+        block.from < to && block.to > from) {
+        blocks.splice(index, 1);
+        carriedBlocks.delete(block);
+      }
+    }
+  };
   const syntax = ranges.map((range) => syntaxNodesByName(tree, range.from, range.to));
   const nodes = (name) => syntax.flatMap((groups) => groups.get(name));
-  const codeNodes = nodes('FencedCode');
-  const tableNodes = nodes('Table');
+  const uniqueNodes = (list) => {
+    const seen = new Set();
+    return list.filter((node) => {
+      const key = `${node.from}:${node.to}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  };
+  const codeNodes = uniqueNodes(nodes('FencedCode'));
+  const tableNodes = uniqueNodes(nodes('Table'));
   const protectedRanges = [...nodes('InlineCode'), ...nodes('Blockquote'), ...tableNodes, ...codeNodes];
 
   for (const node of codeNodes) {
+    removeCarriedOverlap('code', node.from, node.to);
     blocks.push(parseFencedCodeNode(state, node));
   }
   for (const node of tableNodes) {
+    removeCarriedOverlap('table', node.from, node.to);
     const table = parseTableNode(state, node);
     if (table) blocks.push(table);
   }
@@ -2724,8 +2759,11 @@ const collectDocumentBlocks = (state, tree, options = {}) => {
       const from = range.from + match.index + (raw.startsWith('\n') ? 1 : 0);
       const to = range.from + match.index + raw.length;
       const formula = match[2].trim();
-      if (formula && !rangeContains(protectedRanges, from, to) && !isInsideAnyBlock(blocks, from, to)) {
-        blocks.push({ type: 'math', from, to, source: formula });
+      if (formula && !rangeContains(protectedRanges, from, to)) {
+        removeCarriedOverlap('math', from, to);
+        if (!isInsideAnyBlock(blocks, from, to)) {
+          blocks.push({ type: 'math', from, to, source: formula });
+        }
       }
     }
     mathEnvironmentPattern.lastIndex = 0;
@@ -2734,16 +2772,20 @@ const collectDocumentBlocks = (state, tree, options = {}) => {
       const from = range.from + match.index + (raw.startsWith('\n') ? 1 : 0);
       const to = range.from + match.index + raw.length;
       const source = state.doc.sliceString(from, to).trim();
-      if (source && !rangeContains(protectedRanges, from, to) && !isInsideAnyBlock(blocks, from, to)) {
-        blocks.push({ type: 'math', from, to, source });
+      if (source && !rangeContains(protectedRanges, from, to)) {
+        removeCarriedOverlap('math', from, to);
+        if (!isInsideAnyBlock(blocks, from, to)) {
+          blocks.push({ type: 'math', from, to, source });
+        }
       }
     }
   }
-  for (const node of nodes('Image')) {
+  for (const node of uniqueNodes(nodes('Image'))) {
     const raw = state.doc.sliceString(node.from, node.to);
     imagePattern.lastIndex = 0;
     match = imagePattern.exec(raw);
     if (!match) continue;
+    removeCarriedOverlap('image', node.from, node.to);
     blocks.push({
       type: 'image',
       from: node.from,
@@ -2760,9 +2802,11 @@ const collectDocumentBlocks = (state, tree, options = {}) => {
       const prefixLength = match[1].length;
       const from = range.from + match.index + prefixLength;
       const to = from + match[0].length - prefixLength;
-      if (!rangeContains(protectedRanges, from, to) &&
-        !isInsideAnyBlock(blocks, from, to)) {
-        blocks.push({ type: 'inlineMath', from, to, source: match[2].trim() });
+      if (!rangeContains(protectedRanges, from, to)) {
+        removeCarriedOverlap('inlineMath', from, to);
+        if (!isInsideAnyBlock(blocks, from, to)) {
+          blocks.push({ type: 'inlineMath', from, to, source: match[2].trim() });
+        }
       }
     }
     parenthesizedMathPattern.lastIndex = 0;
@@ -2772,9 +2816,9 @@ const collectDocumentBlocks = (state, tree, options = {}) => {
       const from = range.from + match.index + prefixLength;
       const to = from + raw.length;
       const source = raw.slice(2, -2).trim();
-      if (!source ||
-        rangeContains(protectedRanges, from, to) ||
-        isInsideAnyBlock(blocks, from, to)) continue;
+      if (!source || rangeContains(protectedRanges, from, to)) continue;
+      removeCarriedOverlap('inlineMath', from, to);
+      if (isInsideAnyBlock(blocks, from, to)) continue;
       blocks.push({ type: 'inlineMath', from, to, source });
     }
   }
@@ -2975,6 +3019,13 @@ const documentBlockPreview = StateField.define({
         previousBlocks: blocks,
         changes: transaction.changes,
       });
+      // A newly parsed block may have swallowed an older carried range (e.g. a table extended by
+      // pasted rows). Refresh the decoration across the whole block so the old widget is removed.
+      for (const block of blocks) {
+        if (affectedRanges.some((range) => block.from <= range.to && block.to >= range.from)) {
+          refreshRanges.push({ from: block.from, to: block.to });
+        }
+      }
     } else if (hasIndexRefresh && syntaxTreeAvailable(transaction.state)) {
       tree = syntaxTree(transaction.state);
       blocks = collectDocumentBlocks(transaction.state, tree);
@@ -3925,6 +3976,59 @@ const createView = (payload) => {
     event.stopImmediatePropagation();
     // Keyboard activation (Enter/Space on the focused button) has detail 0 and no pointerdown.
     if (event.detail === 0) copyBlockSource(button);
+  }, true);
+  const looksLikeMarkdownTable = (text) => {
+    const lines = String(text || '').replace(/\r/g, '').split('\n');
+    for (let index = 0; index + 1 < lines.length; index += 1) {
+      if (lines[index].includes('|') && /^\s*\|?\s*:?-{3,}/.test(lines[index + 1])) {
+        return true;
+      }
+    }
+    return false;
+  };
+  // Pasting a copied table code block right below/above another table without a blank line
+  // lets GFM treat the pasted rows as continuation rows of the existing table (and incremental
+  // block updates used to hide them behind the old widget). Normalize blank-line separation
+  // when a table block is pasted on a line boundary; leave normal text paste to CodeMirror.
+  view.dom.addEventListener('paste', (event) => {
+    if (event.target instanceof Element && event.target.closest('.paper-reader-cm-cell')) return;
+    const text = event.clipboardData?.getData('text/plain') || '';
+    if (!text || !looksLikeMarkdownTable(text)) return;
+    const selection = view.state.selection.main;
+    if (!selection.empty) return;
+    const doc = view.state.doc;
+    const line = doc.lineAt(selection.from);
+    const atLineStart = selection.from === line.from;
+    const atLineEnd = selection.from === line.to;
+    let prefix = '';
+    let suffix = '';
+    if (atLineStart) {
+      if (line.number > 1 && doc.line(line.number - 1).text.trim() !== '') {
+        if (!text.startsWith('\n')) prefix = '\n';
+      }
+      if (line.text.length > 0) {
+        suffix = text.endsWith('\n\n') ? '' : text.endsWith('\n') ? '\n' : '\n\n';
+      } else if (line.number < doc.lines && doc.line(line.number + 1).text.trim() !== '') {
+        suffix = text.endsWith('\n') ? '' : '\n';
+      }
+    } else if (atLineEnd && line.text.trim() !== '') {
+      prefix = text.startsWith('\n\n') ? '' : text.startsWith('\n') ? '\n' : '\n\n';
+      if (line.number < doc.lines && doc.line(line.number + 1).text.trim() !== '') {
+        suffix = text.endsWith('\n') ? '' : '\n';
+      }
+    } else {
+      return;
+    }
+    if (!prefix && !suffix) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const insert = `${prefix}${text}${suffix}`;
+    view.dispatch({
+      changes: { from: selection.from, to: selection.to, insert },
+      selection: { anchor: selection.from + insert.length },
+      scrollIntoView: true,
+    });
+    view.focus();
   }, true);
   for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) {
     window.addEventListener(type, (event) => diagnosticEvent(event, 'capture'), true);

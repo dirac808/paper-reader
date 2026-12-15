@@ -1158,6 +1158,98 @@ async function main() {
       `window.postMessage({type:'update',content:${JSON.stringify(documentContent)}},'*')`);
     await delay(220);
 
+    // Pasting table source onto the empty line immediately below a table must insert a blank
+    // separator, otherwise GFM treats the pasted rows as continuation rows of the existing table
+    // and the old widget hides them.
+    const adjacentFixture = '| A | B |\n| --- | --- |\n| 1 | 2 |\n';
+    const pastedTableSource = '| A | B |\n| --- | --- |\n| 1 | 2 |\n| 3 | 4 |';
+    await evaluate(client,
+      `window.postMessage({type:'update',content:${JSON.stringify(adjacentFixture)}},'*')`);
+    await delay(360);
+    const underTablePoint = await evaluate(client, `(() => {
+      const line = [...document.querySelectorAll('.cm-line')].pop();
+      const rect = line.getBoundingClientRect();
+      return { x: rect.left + 20, y: rect.top + rect.height / 2 };
+    })()`);
+    await client.send("Input.dispatchMouseEvent", { type: "mousePressed", ...underTablePoint,
+      button: "left", buttons: 1, clickCount: 1 });
+    await client.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...underTablePoint,
+      button: "left", buttons: 0, clickCount: 1 });
+    await delay(120);
+    const pasteCanceled = await evaluate(client, `(() => {
+      const transfer = new DataTransfer();
+      transfer.setData('text/plain', ${JSON.stringify(pastedTableSource)});
+      const event = new ClipboardEvent('paste', {
+        bubbles: true,
+        cancelable: true,
+        clipboardData: transfer,
+      });
+      document.querySelector('.cm-content').dispatchEvent(event);
+      return event.defaultPrevented;
+    })()`);
+    assert.strictEqual(pasteCanceled, true,
+      'Pasting a table directly under a table must be normalized by the paste handler');
+    await delay(700);
+    const adjacentPasted = await evaluate(client, `(() => {
+      const wrappers = [...document.querySelectorAll('.paper-reader-cm-table')];
+      return {
+        doc: window.paperReaderMarkdownPerformance.documentText,
+        tables: wrappers.length,
+        cells: wrappers.map((wrapper) =>
+          [...wrapper.querySelectorAll('.paper-reader-cm-cell')].map((cell) => cell.textContent)),
+        controls: wrappers.map((wrapper) =>
+          wrapper.querySelectorAll('.paper-reader-cm-table-control').length),
+      };
+    })()`);
+    assert.ok(adjacentPasted.doc.includes('\n\n| A | B |'),
+      `Pasting under a table must add a blank separator: ${JSON.stringify(adjacentPasted)}`);
+    assert.strictEqual(adjacentPasted.tables, 2,
+      `Pasted table under a table did not render separately: ${JSON.stringify(adjacentPasted)}`);
+    assert.deepStrictEqual(adjacentPasted.cells[1], ['A', 'B', '1', '2', '3', '4'],
+      `Pasted table lost content: ${JSON.stringify(adjacentPasted)}`);
+    assert.ok(adjacentPasted.controls[1] > 0,
+      `Pasted table under a table has no controls: ${JSON.stringify(adjacentPasted)}`);
+    await evaluate(client,
+      `window.postMessage({type:'update',content:${JSON.stringify(documentContent)}},'*')`);
+    await delay(220);
+
+    // Even without the paste normalization (direct input of adjacent table rows), the block
+    // scan must replace the old table block instead of keeping overlapping stale blocks that
+    // hide the new rows.
+    await evaluate(client,
+      `window.postMessage({type:'update',content:${JSON.stringify(adjacentFixture)}},'*')`);
+    await delay(360);
+    const directUnderPoint = await evaluate(client, `(() => {
+      const line = [...document.querySelectorAll('.cm-line')].pop();
+      const rect = line.getBoundingClientRect();
+      return { x: rect.left + 20, y: rect.top + rect.height / 2 };
+    })()`);
+    await client.send("Input.dispatchMouseEvent", { type: "mousePressed", ...directUnderPoint,
+      button: "left", buttons: 1, clickCount: 1 });
+    await client.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...directUnderPoint,
+      button: "left", buttons: 0, clickCount: 1 });
+    await delay(120);
+    await client.send("Input.insertText", { text: pastedTableSource });
+    await delay(700);
+    const mergedState = await evaluate(client, `(() => {
+      const wrapper = document.querySelector('.paper-reader-cm-table');
+      return {
+        tables: document.querySelectorAll('.paper-reader-cm-table').length,
+        blocks: window.paperReaderMarkdownPerformance.documentBlocks,
+        cells: wrapper ? [...wrapper.querySelectorAll('.paper-reader-cm-cell')]
+          .map((cell) => cell.textContent) : [],
+      };
+    })()`);
+    assert.strictEqual(mergedState.tables, 1,
+      `Adjacent rows must merge into one table: ${JSON.stringify(mergedState)}`);
+    assert.strictEqual(mergedState.blocks.filter((block) => block.type === 'table').length, 1,
+      `Overlapping table blocks were not deduplicated: ${JSON.stringify(mergedState)}`);
+    assert.ok(mergedState.cells.includes('3') && mergedState.cells.includes('4'),
+      `Rows pasted under the table are hidden by a stale block: ${JSON.stringify(mergedState)}`);
+    await evaluate(client,
+      `window.postMessage({type:'update',content:${JSON.stringify(documentContent)}},'*')`);
+    await delay(220);
+
     // The copy button must not raise the table's top band, and with two tables in one document
     // each table must lay out its structural controls against its own geometry.
     const twoTables = '| A | B |\n| --- | --- |\n| 1 | 2 |\n\n| C | D |\n| --- | --- |\n| 3 | 4 |\n';

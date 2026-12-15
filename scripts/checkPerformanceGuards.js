@@ -145,6 +145,9 @@ assert.ok(markdownStyles.includes("paper-reader-cm-table .paper-reader-cm-block-
 assert.ok(markdownEditor.includes("Scope every measurement and layout pass to this session's own table"));
 assert.ok(markdownEditor.includes("const syncRenderedBlockRanges = (editorView, update) =>"));
 assert.ok(markdownEditor.includes("const mapTableSourceRanges = (source, changes) =>"));
+assert.ok(markdownEditor.includes("removeCarriedOverlap"));
+assert.ok(markdownEditor.includes("looksLikeMarkdownTable"));
+assert.ok(markdownEditor.includes("view.dom.addEventListener('paste'"));
 assert.ok(markdownEditor.includes("source: block.type === 'table'"));
 assert.ok(markdownEditor.includes("syncRenderedBlockRanges(update.view, update)"));
 assert.ok(markdownEditor.includes("session.element?.closest?.('.paper-reader-cm-table')"));
