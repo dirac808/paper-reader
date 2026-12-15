@@ -32,6 +32,7 @@ type MarkdownOpenPayload = {
     language: string;
     isWeb: boolean;
     isDev: boolean;
+    fontFamily?: string;
     fontSizes: {
       body: number;
       inlineMath: number;
@@ -128,6 +129,7 @@ function getMarkdownConfig(
     codeMirrorTheme: get<string>('codeMirrorTheme', 'Auto'),
     mermaidTheme: get<string>('mermaidTheme', 'Auto'),
     language: vscode.env.language,
+    fontFamily: markdownConfig.get<string>('preview.fontFamily', ''),
     isWeb: false,
     isDev: false,
     fontSizes: {

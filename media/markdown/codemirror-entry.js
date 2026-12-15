@@ -3213,6 +3213,12 @@ const applyFontSizes = (value) => {
   view?.requestMeasure();
 };
 
+const defaultFontFamily = '-apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", system-ui, "Ubuntu", "Droid Sans", sans-serif';
+const applyFontFamily = (value) => {
+  const family = typeof value === 'string' && value.trim() ? value.trim() : defaultFontFamily;
+  document.documentElement.style.setProperty('--paper-reader-md-font-family', family);
+};
+
 const saveFontSizes = (immediate = false) => {
   window.clearTimeout(fontSaveTimer);
   const save = () => handler.emit('updateMarkdownFontSizes', fontSizes);
@@ -3522,6 +3528,7 @@ const createView = (payload) => {
   window.paperReaderMarkdownVersion = payload.extensionVersion || 'unknown';
   document.documentElement.dataset.paperReaderVersion = window.paperReaderMarkdownVersion;
   applyFontSizes(payload.config?.fontSizes);
+  applyFontFamily(payload.config?.fontFamily);
   const shortcut = (command) => () => {
     runToolbarCommand(command);
     return true;

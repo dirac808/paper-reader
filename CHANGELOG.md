@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.10 (2026/12/15)
+
+- Drop the heading underline. The markdown editor drew a 2px text underline under all six heading levels, which reads as emphasis rather than structure. Headings now follow the VS Code markdown preview: h1/h2 get a 1px hairline below (padding-bottom 0.3em, 18% foreground in light and dark themes) and h3-h6 get none; the sizes match the preview too (2em / 1.5em / 1.25em / 1em / 0.875em / 0.85em).
+- Draw body text in the markdown preview font instead of the editor monospace font. The scroller inherited --vscode-editor-font-family, whose CJK fallback on Windows is a serif, so Chinese text did not match VS Code. The editor now uses the preview font stack and honours markdown.preview.fontFamily when it is set.
+- Update the performance guard: assert the new heading hairline and the absence of text-decoration-line instead of the old underline assertions.
 ## 1.9.9 (2026/12/12)
 
 - Speak MinerU 4.x. The remote client now creates a JSON task, uploads the bytes to the returned URL and polls `/v1/tasks/{id}`; the health check probes `/v1/tiers`, since a 4.x server has no `/health`.

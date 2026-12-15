@@ -629,6 +629,10 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     line-height: 1.6;
 }
 
+#paper-reader-editor .cm-scroller {
+    font-family: var(--paper-reader-md-font-family, -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", system-ui, "Ubuntu", "Droid Sans", sans-serif);
+}
+
 #paper-reader-editor .cm-line {
     width: 100%;
     min-width: 100%;
@@ -968,30 +972,51 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
 .paper-reader-cm-heading-4,
 .paper-reader-cm-heading-5,
 .paper-reader-cm-heading-6 {
-    font-family: var(--vscode-font-family, sans-serif);
+    font-family: var(--paper-reader-md-font-family, -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", system-ui, "Ubuntu", "Droid Sans", sans-serif);
     font-weight: 600;
     line-height: 1.35;
-    text-decoration-line: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 4px;
 }
 
-.paper-reader-cm-heading-text {
-    text-decoration-line: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 4px;
+/* VS Code 的 markdown 预览只在 h1/h2 下画一条细线（markdown.css）：
+   padding-bottom 0.3em、1px solid、浅色/深色主题用 18% 前景色。 */
+.paper-reader-cm-heading-1,
+.paper-reader-cm-heading-2 {
+    padding-bottom: 0.3em;
+    border-bottom: 1px solid rgba(128, 128, 128, 0.35);
+}
+
+.vscode-light .paper-reader-cm-heading-1,
+.vscode-light .paper-reader-cm-heading-2 {
+    border-bottom-color: rgba(0, 0, 0, 0.18);
+}
+
+.vscode-dark .paper-reader-cm-heading-1,
+.vscode-dark .paper-reader-cm-heading-2 {
+    border-bottom-color: rgba(255, 255, 255, 0.18);
 }
 
 .paper-reader-cm-heading-1 {
-    font-size: 1.8em;
+    font-size: 2em;
 }
 
 .paper-reader-cm-heading-2 {
-    font-size: 1.45em;
+    font-size: 1.5em;
 }
 
 .paper-reader-cm-heading-3 {
-    font-size: 1.2em;
+    font-size: 1.25em;
+}
+
+.paper-reader-cm-heading-4 {
+    font-size: 1em;
+}
+
+.paper-reader-cm-heading-5 {
+    font-size: 0.875em;
+}
+
+.paper-reader-cm-heading-6 {
+    font-size: 0.85em;
 }
 
 .paper-reader-cm-heading-marker {
