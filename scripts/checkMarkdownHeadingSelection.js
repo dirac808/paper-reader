@@ -2036,6 +2036,12 @@ async function main() {
           textDecoration: line
             ? getComputedStyle(line).textDecorationLine
             : 'none',
+          borderBottomWidth: line
+            ? getComputedStyle(line).borderBottomWidth
+            : '0px',
+          borderBottomStyle: line
+            ? getComputedStyle(line).borderBottomStyle
+            : 'none',
         };
       })()`
     );
@@ -2053,11 +2059,16 @@ async function main() {
       'Heading source visibility must remain a boolean'
     );
     assert.ok(
-      headingInputResult.textDecoration.includes("underline"),
-      `Heading text is not underlined: ${headingInputResult.textDecoration}; ${await evaluate(
+      !headingInputResult.textDecoration.includes("underline"),
+      `Heading text must not be underlined: ${headingInputResult.textDecoration}; ${await evaluate(
         client,
         `document.querySelector('.cm-line')?.outerHTML`
       )}`
+    );
+    assert.ok(
+      headingInputResult.borderBottomWidth === "1px" &&
+        headingInputResult.borderBottomStyle === "solid",
+      `Heading hairline missing: ${headingInputResult.borderBottomWidth} ${headingInputResult.borderBottomStyle}`
     );
     await evaluate(
       client,

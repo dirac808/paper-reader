@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.11 (2026/12/15)
+
+- Remove the underline under headings for good. CodeMirror's default highlight style marks headings with text-decoration: underline, which sits on the inner spans and could not be removed by unhooking the heading line, so the editor now carries its own highlight style without it. h1/h2 keep the hairline from the previous release.
+- Citations are no longer underlined either. The same default style underlined every link; the editor now marks links itself with the preview's link colour and no underline (hover shows one). References with no matching definition stay literal text with their brackets, the way the markdown preview treats them, instead of being collapsed into underlined "links".
+- Tests updated: the heading selection check asserts the hairline and the absence of text-decoration, and the guard asserts the custom highlight style is in use.
 ## 1.9.10 (2026/12/15)
 
 - Drop the heading underline. The markdown editor drew a 2px text underline under all six heading levels, which reads as emphasis rather than structure. Headings now follow the VS Code markdown preview: h1/h2 get a 1px hairline below (padding-bottom 0.3em, 18% foreground in light and dark themes) and h3-h6 get none; the sizes match the preview too (2em / 1.5em / 1.25em / 1em / 0.875em / 0.85em).

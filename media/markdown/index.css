@@ -760,6 +760,16 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     vertical-align: baseline;
 }
 
+/* Like the preview: a link is coloured, and only gains an underline while hovered. */
+.paper-reader-cm-link {
+    color: var(--vscode-textLink-foreground, #3794ff);
+    text-decoration: none;
+}
+
+.paper-reader-cm-link:hover {
+    text-decoration: underline;
+}
+
 .paper-reader-cm-mark-hidden * {
     display: none !important;
     color: transparent !important;

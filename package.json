@@ -2,7 +2,7 @@
   "name": "paper-reader",
   "displayName": "Paper Reader",
   "description": "A VS Code research paper reader with PDF viewing, Codex context actions, MinerU extraction, and AI translation.",
-  "version": "1.9.10",
+  "version": "1.9.11",
   "publisher": "dirac808",
   "license": "MIT",
   "homepage": "https://github.com/dirac808/paper-reader#readme",
@@ -451,7 +451,12 @@
         "paper-reader.mineru.tier": {
           "markdownDescription": "MinerU 4.x parsing tier for remote API parsing: `flash` (fastest, native text), `basic` (small models only), `standard` (small models + VLM, recommended) or `advanced` (more computation).",
           "type": "string",
-          "enum": ["flash", "basic", "standard", "advanced"],
+          "enum": [
+            "flash",
+            "basic",
+            "standard",
+            "advanced"
+          ],
           "enumDescriptions": [
             "Fast previews and native documents; light OCR for scans.",
             "OCR, formulas and tables with small models only; no VLM.",
@@ -553,6 +558,7 @@
     "@codemirror/state": "^6.7.5",
     "@codemirror/view": "^6.43.12",
     "@lezer/common": "^1.5.2",
+    "@lezer/highlight": "^1.2.5",
     "@vscode/codicons": "^0.0.46-24",
     "katex": "^0.17.0",
     "pdfjs-dist": "^2.16.105",

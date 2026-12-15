@@ -16,12 +16,13 @@ import {
 } from '@codemirror/commands';
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import {
-  defaultHighlightStyle,
+  HighlightStyle,
   ensureSyntaxTree,
   syntaxHighlighting,
   syntaxTree,
   syntaxTreeAvailable,
 } from '@codemirror/language';
+import { tags } from '@lezer/highlight';
 import { openSearchPanel, search, searchKeymap } from '@codemirror/search';
 import katex from 'katex';
 import {
@@ -42,6 +43,30 @@ import {
   unescapeTableCell,
 } from './tableModel.js';
 import { hasInlineMarks, parseInlineMarks } from './inlineText.js';
+
+// The editor draws the heading hairline and link colour in CSS, so CodeMirror's default
+// highlight style cannot be used: it underlines both `tags.link` and `tags.heading`.
+// VS Code's markdown preview shows links in the link colour without an underline until
+// hover, and headings with no decoration at all. Keep the remaining default colours.
+const markdownHighlightStyle = HighlightStyle.define([
+  { tag: [tags.contentSeparator, tags.labelName], color: '#219' },
+  { tag: tags.emphasis, fontStyle: 'italic' },
+  { tag: tags.strong, fontWeight: 'bold' },
+  { tag: tags.strikethrough, textDecoration: 'line-through' },
+  { tag: tags.meta, color: '#404740' },
+  { tag: tags.comment, color: '#940' },
+  { tag: tags.escape, color: '#e40' },
+  { tag: tags.string, color: '#a11' },
+]);
+
+// CommonMark reference labels match case-insensitively with collapsed whitespace, and
+// either form may come wrapped in its square brackets here.
+const normalizeReferenceLabel = (label) => label
+  .replace(/^\[/, '')
+  .replace(/\]$/, '')
+  .trim()
+  .replace(/\s+/g, ' ')
+  .toLowerCase();
 
 const handler = window.handler;
 let cursorDiagnosticActive = false;
@@ -2916,6 +2941,33 @@ const buildVisibleDecorations = (view) => {
   };
   const cursorInside = (node) => node && cursor.from >= node.from && cursor.to <= node.to;
 
+  // Lezer parses `[ALL22]` as a Link node even when no reference definition exists.
+  // VS Code's preview only turns it into a link when one does; otherwise the brackets
+  // stay visible as plain text. Collect the labels that are actually defined first.
+  const referenceLabels = new Set();
+  tree.iterate({
+    enter(node) {
+      if (node.name === 'LinkReference') {
+        const label = node.node.getChild('LinkLabel');
+        if (label) {
+          referenceLabels.add(normalizeReferenceLabel(view.state.sliceDoc(label.from, label.to)));
+        }
+        return false;
+      }
+    },
+  });
+  const linkIsResolved = (node) => {
+    const syntax = node.node;
+    if (syntax.getChild('URL')) return true;
+    const labelNode = syntax.getChild('LinkLabel');
+    if (labelNode) {
+      return referenceLabels.has(normalizeReferenceLabel(view.state.sliceDoc(labelNode.from, labelNode.to)));
+    }
+    const match = /^!?\[([\s\S]*)\]$/.exec(view.state.sliceDoc(node.from, node.to));
+    return !!match && referenceLabels.has(normalizeReferenceLabel(match[1]));
+  };
+  let linkState = null;
+
   for (const range of visibleRanges) {
     const firstLine = view.state.doc.lineAt(range.from);
     const lastLine = view.state.doc.lineAt(range.to);
@@ -2929,6 +2981,16 @@ const buildVisibleDecorations = (view) => {
       from: range.from,
       to: range.to,
       enter(node) {
+        if (node.name === 'Link') {
+          const resolved = linkIsResolved(node);
+          linkState = { resolved, node };
+          if (resolved) {
+            decorations.push(Decoration.mark({
+              class: 'paper-reader-cm-link',
+            }).range(node.from, node.to));
+          }
+          return;
+        }
         // The ATX marker is collapsed rather than merely hidden: leaving its width in place
         // would draw the heading underline under empty space.
         if (node.name === 'HeaderMark') {
@@ -2954,6 +3016,18 @@ const buildVisibleDecorations = (view) => {
           }).range(node.from, node.to));
           return;
         }
+        if (linkState && !linkState.resolved &&
+            (node.name === 'LinkMark' || node.name === 'URL')) {
+          return;
+        }
+        if (linkState && linkState.resolved && node.name === 'LinkLabel') {
+          if (!cursorInside(linkState.node)) {
+            decorations.push(Decoration.mark({
+              class: 'paper-reader-cm-mark-hidden',
+            }).range(node.from, node.to));
+          }
+          return;
+        }
         if (hiddenSyntax.has(node.name)) {
           const parent = ancestorFor(node);
           if (parent?.name === 'StrongEmphasis') return;
@@ -2968,6 +3042,9 @@ const buildVisibleDecorations = (view) => {
             }).range(node.from, node.to));
           }
         }
+      },
+      leave(node) {
+        if (node.name === 'Link') linkState = null;
       },
     });
 
@@ -3553,7 +3630,7 @@ const createView = (payload) => {
       indentWithTab,
     ]),
     markdown({ base: markdownLanguage }),
-    syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
+    syntaxHighlighting(markdownHighlightStyle),
     noteState,
     documentBlockPreview,
     livePreview,
