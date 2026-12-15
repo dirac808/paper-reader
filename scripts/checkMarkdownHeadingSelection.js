@@ -1178,7 +1178,7 @@ async function main() {
     await delay(120);
     const pasteCanceled = await evaluate(client, `(() => {
       const transfer = new DataTransfer();
-      transfer.setData('text/plain', ${JSON.stringify(pastedTableSource)});
+      transfer.setData('text/plain', ${JSON.stringify(pastedTableSource.replace(/\n/g, '\r\n'))});
       const event = new ClipboardEvent('paste', {
         bubbles: true,
         cancelable: true,
@@ -1203,6 +1203,8 @@ async function main() {
     })()`);
     assert.ok(adjacentPasted.doc.includes('\n\n| A | B |'),
       `Pasting under a table must add a blank separator: ${JSON.stringify(adjacentPasted)}`);
+    assert.ok(!adjacentPasted.doc.includes('\n\n\n| A | B |'),
+      `Pasting under a table must add exactly one blank separator: ${JSON.stringify(adjacentPasted)}`);
     assert.strictEqual(adjacentPasted.tables, 2,
       `Pasted table under a table did not render separately: ${JSON.stringify(adjacentPasted)}`);
     assert.deepStrictEqual(adjacentPasted.cells[1], ['A', 'B', '1', '2', '3', '4'],
@@ -1213,9 +1215,8 @@ async function main() {
       `window.postMessage({type:'update',content:${JSON.stringify(documentContent)}},'*')`);
     await delay(220);
 
-    // Even without the paste normalization (direct input of adjacent table rows), the block
-    // scan must replace the old table block instead of keeping overlapping stale blocks that
-    // hide the new rows.
+    // Some hosts/tests deliver a paste as an already-inserted transaction without a paste event;
+    // the update-listener fallback must add the same blank separator.
     await evaluate(client,
       `window.postMessage({type:'update',content:${JSON.stringify(adjacentFixture)}},'*')`);
     await delay(360);
@@ -1231,6 +1232,46 @@ async function main() {
     await delay(120);
     await client.send("Input.insertText", { text: pastedTableSource });
     await delay(700);
+    const fallbackPasted = await evaluate(client, `(() => {
+      const wrappers = [...document.querySelectorAll('.paper-reader-cm-table')];
+      return {
+        doc: window.paperReaderMarkdownPerformance.documentText,
+        tables: wrappers.length,
+        cells: wrappers.map((wrapper) =>
+          [...wrapper.querySelectorAll('.paper-reader-cm-cell')].map((cell) => cell.textContent)),
+        controls: wrappers.map((wrapper) =>
+          wrapper.querySelectorAll('.paper-reader-cm-table-control').length),
+        blocks: window.paperReaderMarkdownPerformance.documentBlocks,
+      };
+    })()`);
+    assert.ok(fallbackPasted.doc.includes('\n\n| A | B |'),
+      `Direct table insertion under a table must add a blank separator: ${JSON.stringify(fallbackPasted)}`);
+    assert.strictEqual(fallbackPasted.tables, 2,
+      `Direct table insertion under a table must render two tables: ${JSON.stringify(fallbackPasted)}`);
+    assert.deepStrictEqual(fallbackPasted.cells[1], ['A', 'B', '1', '2', '3', '4'],
+      `Fallback-pasted table lost content: ${JSON.stringify(fallbackPasted)}`);
+    assert.ok(fallbackPasted.controls[1] > 0,
+      `Fallback-pasted table has no controls: ${JSON.stringify(fallbackPasted)}`);
+    assert.strictEqual(fallbackPasted.blocks.filter((block) => block.type === 'table').length, 2,
+      `Fallback-pasted table left overlapping blocks: ${JSON.stringify(fallbackPasted)}`);
+
+    // A single adjacent row (not a pasted table block) extends the existing table. The block
+    // scan must replace the old table block instead of keeping overlapping stale blocks.
+    await evaluate(client,
+      `window.postMessage({type:'update',content:${JSON.stringify(adjacentFixture)}},'*')`);
+    await delay(360);
+    const rowUnderPoint = await evaluate(client, `(() => {
+      const line = [...document.querySelectorAll('.cm-line')].pop();
+      const rect = line.getBoundingClientRect();
+      return { x: rect.left + 20, y: rect.top + rect.height / 2 };
+    })()`);
+    await client.send("Input.dispatchMouseEvent", { type: "mousePressed", ...rowUnderPoint,
+      button: "left", buttons: 1, clickCount: 1 });
+    await client.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...rowUnderPoint,
+      button: "left", buttons: 0, clickCount: 1 });
+    await delay(120);
+    await client.send("Input.insertText", { text: '| 5 | 6 |' });
+    await delay(700);
     const mergedState = await evaluate(client, `(() => {
       const wrapper = document.querySelector('.paper-reader-cm-table');
       return {
@@ -1241,10 +1282,10 @@ async function main() {
       };
     })()`);
     assert.strictEqual(mergedState.tables, 1,
-      `Adjacent rows must merge into one table: ${JSON.stringify(mergedState)}`);
+      `Adjacent row must merge into the existing table: ${JSON.stringify(mergedState)}`);
     assert.strictEqual(mergedState.blocks.filter((block) => block.type === 'table').length, 1,
       `Overlapping table blocks were not deduplicated: ${JSON.stringify(mergedState)}`);
-    assert.ok(mergedState.cells.includes('3') && mergedState.cells.includes('4'),
+    assert.ok(mergedState.cells.includes('5') && mergedState.cells.includes('6'),
       `Rows pasted under the table are hidden by a stale block: ${JSON.stringify(mergedState)}`);
     await evaluate(client,
       `window.postMessage({type:'update',content:${JSON.stringify(documentContent)}},'*')`);

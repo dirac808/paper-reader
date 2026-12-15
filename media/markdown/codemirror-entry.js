@@ -927,6 +927,16 @@ const createBlockCopyButton = () => {
   return button;
 };
 
+const looksLikeMarkdownTable = (text) => {
+  const lines = String(text || '').replace(/\r/g, '').split('\n');
+  for (let index = 0; index + 1 < lines.length; index += 1) {
+    if (lines[index].includes('|') && /^\s*\|?\s*:?-{3,}/.test(lines[index + 1])) {
+      return true;
+    }
+  }
+  return false;
+};
+
 const flashCopyButton = (button) => {
   if (!button) return;
   button.classList.add('paper-reader-cm-block-copy--copied');
@@ -3376,6 +3386,37 @@ const syncRenderedBlockRanges = (editorView, update) => {
   }
 };
 
+// Native paste events reach the webview as a ClipboardEvent normally, but some hosts/tests deliver
+// an already-inserted transaction without one. Detect a single insertion that starts with a table
+// block directly under an existing table row and add the blank separator afterwards.
+const normalizeAdjacentTableInsertion = (update) => {
+  if (applyingHostUpdate || !update.docChanged) return;
+  const insertedRanges = [];
+  update.changes.iterChangedRanges((_fromA, _toA, fromB, toB) => {
+    if (fromB !== toB) insertedRanges.push({ fromB, toB });
+  });
+  if (insertedRanges.length !== 1) return;
+  const { fromB, toB } = insertedRanges[0];
+  const inserted = update.state.sliceDoc(fromB, toB);
+  if (!inserted || !looksLikeMarkdownTable(inserted) || !/^[ \t]*\|/.test(inserted)) return;
+  const doc = update.state.doc;
+  const line = doc.lineAt(fromB);
+  if (fromB !== line.from || line.number <= 1) return;
+  const previous = doc.line(line.number - 1);
+  if (!/^\s*\|.*\|\s*$/.test(previous.text)) return;
+  const targetView = update.view;
+  queueMicrotask(() => {
+    if (!view || view !== targetView) return;
+    const current = view.state.doc;
+    if (fromB + inserted.length > current.length) return;
+    if (current.sliceString(fromB, fromB + inserted.length) !== inserted) return;
+    const currentLine = current.lineAt(fromB);
+    if (fromB !== currentLine.from || currentLine.number <= 1) return;
+    const previousLine = current.line(currentLine.number - 1);
+    if (!/^\s*\|.*\|\s*$/.test(previousLine.text)) return;
+    view.dispatch({ changes: { from: fromB, insert: '\n' } });
+  });
+};
 const livePreview = ViewPlugin.fromClass(
   class {
     constructor(view) {
@@ -3487,6 +3528,7 @@ const fontPanel = document.getElementById('paper-reader-font-panel');
 const tablePanel = document.getElementById('paper-reader-table-panel');
 const defaultFontSizes = { body: 14, inlineMath: 15, displayMath: 18 };
 let view;
+let applyingHostUpdate = false;
 let pointerGesture = null;
 let pendingSelection = null;
 let saveTimer = 0;
@@ -3902,6 +3944,7 @@ const createView = (payload) => {
         });
       }
       if (update.docChanged) {
+        normalizeAdjacentTableInsertion(update);
         scheduleSave();
         scheduleOutline();
       }
@@ -3977,22 +4020,16 @@ const createView = (payload) => {
     // Keyboard activation (Enter/Space on the focused button) has detail 0 and no pointerdown.
     if (event.detail === 0) copyBlockSource(button);
   }, true);
-  const looksLikeMarkdownTable = (text) => {
-    const lines = String(text || '').replace(/\r/g, '').split('\n');
-    for (let index = 0; index + 1 < lines.length; index += 1) {
-      if (lines[index].includes('|') && /^\s*\|?\s*:?-{3,}/.test(lines[index + 1])) {
-        return true;
-      }
-    }
-    return false;
-  };
+
   // Pasting a copied table code block right below/above another table without a blank line
   // lets GFM treat the pasted rows as continuation rows of the existing table (and incremental
   // block updates used to hide them behind the old widget). Normalize blank-line separation
   // when a table block is pasted on a line boundary; leave normal text paste to CodeMirror.
   view.dom.addEventListener('paste', (event) => {
     if (event.target instanceof Element && event.target.closest('.paper-reader-cm-cell')) return;
-    const text = event.clipboardData?.getData('text/plain') || '';
+    // Windows clipboard text commonly arrives with CRLF; CodeMirror change specs use LF-only
+    // text, and dispatching CRLF throws away the whole paste.
+    const text = (event.clipboardData?.getData('text/plain') || '').replace(/\r\n?/g, '\n');
     if (!text || !looksLikeMarkdownTable(text)) return;
     const selection = view.state.selection.main;
     if (!selection.empty) return;
@@ -4254,10 +4291,15 @@ handler.on('update', (content) => {
   const change = computeMinimalTextChange(view.state.doc.toString(), next);
   if (!change) return;
   const changeSet = view.state.changes(change);
-  view.dispatch({
-    changes: change,
-    selection: view.state.selection.map(changeSet),
-  });
+  applyingHostUpdate = true;
+  try {
+    view.dispatch({
+      changes: change,
+      selection: view.state.selection.map(changeSet),
+    });
+  } finally {
+    applyingHostUpdate = false;
+  }
 });
 handler.on('markdownAnnotations', (annotations) => {
   if (!view) return;

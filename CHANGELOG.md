@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.9.20 (2026/12/15)
+
+- Fixed pasting a copied table under a table inserting nothing on Windows. Clipboard text arrives
+  with CRLF line endings; the paste handler called preventDefault and dispatched the CRLF text into
+  CodeMirror, whose change spec only accepts LF, so the dispatch failed and the native paste was
+  already cancelled. The handler now normalizes CRLF/CR to LF before inserting.
+- Added a transaction-level fallback for hosts that deliver a paste as an already-inserted
+  transaction without a ClipboardEvent: a single inserted table block directly under a table row
+  gets its blank separator from the update listener. Normal text editing is untouched.
+- Tests: the paste regression uses CRLF clipboard text exactly as Windows provides it and asserts
+  exactly one blank separator, two tables and full cells/controls; a direct-insertion fallback case
+  and a single adjacent-row case cover both paths.
 ## 1.9.19 (2026/12/15)
 
 - Pasting copied table source immediately under another table now inserts a blank separator automatically. Without it GFM merges the pasted rows into the existing table, and the old widget hid them; afterwards the paste looked empty and the caret appeared misplaced.
