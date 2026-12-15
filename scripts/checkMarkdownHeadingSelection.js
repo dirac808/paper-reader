@@ -2484,7 +2484,9 @@ async function main() {
       `window.paperReaderMarkdownPerformance?.documentText`
     );
     assert.ok(insertedTableSource.includes('| Column 1 | Column 2 | Column 3 |'));
-    assert.strictEqual((insertedTableSource.match(/\n\| Value/g) || []).length, 4);
+    assert.ok(!insertedTableSource.includes('Value'),
+      `Inserted table cells must start empty: ${insertedTableSource}`);
+    assert.strictEqual((insertedTableSource.match(/\n\|  \|  \|  \|/g) || []).length, 4);
     assert.strictEqual(
       await evaluate(client, `document.querySelectorAll('.paper-reader-cm-table').length`),
       1,
@@ -2532,12 +2534,23 @@ async function main() {
     assert.strictEqual(clickedCell.editingBlock, null,
       `Clicking a table cell must not enter source mode: ${JSON.stringify(clickedCell)}`);
     assert.ok(clickedCell.selectedRow, `Table cell hit-testing lost its mapping: ${JSON.stringify(clickedCell)}`);
-    // The click lands inside "Value", so the caret must land near the clicked character
-    // instead of snapping to the start of the cell.
-    assert.ok(clickedCell.caretOffset > 0,
-      `Clicking inside a cell must place the caret at the click point: ${JSON.stringify(clickedCell)}`);
-    assert.ok((clickedCell.activeText || '').length > 3 && clickedCell.caretOffset <= (clickedCell.activeText || '').length,
-      `Caret offset escaped the cell text: ${JSON.stringify(clickedCell)}`);
+    assert.strictEqual(clickedCell.activeText, '',
+      `Inserted table cells must start empty: ${JSON.stringify(clickedCell)}`);
+    const headerStyle = await evaluate(client, `(() => {
+      const th = document.querySelector('.paper-reader-cm-table thead th');
+      const cell = th.querySelector('.paper-reader-cm-cell');
+      return {
+        fontWeight: getComputedStyle(cell).fontWeight,
+        background: getComputedStyle(th).backgroundColor,
+      };
+    })()`);
+    assert.ok(Number(headerStyle.fontWeight) >= 700,
+      `Header text must be bold: ${JSON.stringify(headerStyle)}`);
+    assert.strictEqual(headerStyle.background, 'rgba(0, 0, 0, 0)',
+      `Header row must not carry a tinted background: ${JSON.stringify(headerStyle)}`);
+    // Put content in the cell so the drag-selection and commit assertions below have text to work with.
+    await client.send("Input.insertText", { text: "Value" });
+    await delay(600);
     await delay(120);
     await evaluate(client, `(() => {
       const cell = document.querySelector('.paper-reader-cm-table tbody tr:nth-child(2) td:last-child .paper-reader-cm-cell');

@@ -892,12 +892,9 @@ body.is-web .vditor-context-menu__item--desktop-only:focus-visible {
     cursor: text;
 }
 
+/* The header is marked by bold text alone (like the preview's <th>), not by a tinted row. */
 .paper-reader-cm-table th .paper-reader-cm-cell {
-    font-weight: 600;
-}
-
-.paper-reader-cm-table th {
-    background: var(--vscode-editor-inactiveSelectionBackground, rgba(127, 127, 127, 0.12));
+    font-weight: 700;
 }
 
 .paper-reader-cm-table tr:last-child td {

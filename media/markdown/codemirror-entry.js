@@ -469,9 +469,16 @@ const sourceLines = (state, from, to) => {
 };
 
 const parseTableNode = (state, node) => {
-  const parsed = parseTableCellLines(sourceLines(state, node.from, node.to));
+  const lines = sourceLines(state, node.from, node.to);
+  const parsed = parseTableCellLines(lines);
   if (!parsed) return null;
-  return { type: 'table', from: node.from, to: node.to, ...parsed };
+  // Lezer keeps a trailing non-blank line inside the Table node as another row, while the
+  // editor's table model stops at the last row that actually has cells. End the block at the
+  // last parsed row, otherwise a line typed directly under the table is hidden behind the widget.
+  const lastRow = parsed.source.bodyCells.length
+    ? parsed.source.rowLines[parsed.source.rowLines.length - 1]
+    : lines[1];
+  return { type: 'table', from: node.from, to: lastRow.to, ...parsed };
 };
 
 const parseFencedCodeNode = (state, node) => {
@@ -1580,7 +1587,10 @@ const commitTableCell = (session, host, options = {}) => {
   );
   const delta = insert.length - removed;
   // A rendered cell has no editable caret to restore; placing one there would fight the view.
-  if (Number.isFinite(caret) && host.dataset.cellMode !== CELL_MODE_RENDERED) {
+  // A cell that lost focus to the editor must not take the selection back: setting a DOM range
+  // inside the contenteditable focuses it again, which stole every click below the table.
+  if (Number.isFinite(caret) && host.dataset.cellMode !== CELL_MODE_RENDERED &&
+      document.activeElement === host) {
     setCaretInCell(host, caret + delta);
   }
   session.dirty = false;
@@ -1594,7 +1604,8 @@ const flushTableSession = (session, options = {}) => {
   session.pending = null;
   if (!host || !host.isConnected) return false;
   const committed = commitTableCell(session, host, options);
-  if (Number.isFinite(caret) && host.dataset.cellMode !== CELL_MODE_RENDERED) {
+  if (Number.isFinite(caret) && host.dataset.cellMode !== CELL_MODE_RENDERED &&
+      document.activeElement === host) {
     setCaretInCell(host, caret);
   }
   return committed;
@@ -3413,7 +3424,7 @@ const insertTable = (rows, columns) => {
   const divider = Array.from({ length: columns }, () => '---');
   const body = Array.from(
     { length: rows },
-    () => Array.from({ length: columns }, () => 'Value'),
+    () => Array.from({ length: columns }, () => ''),
   );
   const content = [
     `| ${headers.join(' | ')} |`,

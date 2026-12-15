@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.12 (2026/12/15)
+
+- Clicking below a table and typing no longer loses the text. lezer keeps a non-blank line written right after a table inside the Table node, so the block widget replaced that line too and the text vanished behind it. The table's block now ends at its last real row, leaving the following line visible and editable.
+- New tables no longer come with 'Value' in every body cell; body cells start empty.
+- The header row is marked by bold text (font-weight 700), not by a blue tinted background.
+- Tests updated: inserted tables assert empty body cells, the header weight/background, and the drag/typing checks seed the body cell first.
 ## 1.9.11 (2026/12/15)
 
 - Remove the underline under headings for good. CodeMirror's default highlight style marks headings with text-decoration: underline, which sits on the inner spans and could not be removed by unhooking the heading line, so the editor now carries its own highlight style without it. h1/h2 keep the hairline from the previous release.
