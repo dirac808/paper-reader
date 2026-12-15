@@ -337,19 +337,11 @@ const noteState = StateField.define({
   },
 });
 
-const normalizeDisplayMathDelimiters = (markdownText = '') =>
-  String(markdownText)
-    .replace(/\r\n|\r/g, '\n')
-    .replace(
-      /(^|\n)([ \t]*)\\\[\s*\n([\s\S]*?)\n[ \t]*\\\]([ \t]*(?=\n|$))/g,
-      (_match, start, indent, body, suffix) =>
-        `${start}${indent}$$\n${body.trim()}\n${indent}$$${suffix}`,
-    )
-    .replace(
-      /(^|\n)([ \t]*)\\\[\s*([^\n]*?)\s*\\\]([ \t]*(?=\n|$))/g,
-      (_match, start, indent, body, suffix) =>
-        `${start}${indent}$$\n${body.trim()}\n${indent}$$${suffix}`,
-    );
+// Opening or saving a document must never rewrite the author's math delimiters. `$...$`,
+// `$$...$$`, `\(...\)`, `\[...\]` and LaTeX environments all render in place; only line endings
+// are normalized for the in-memory document, matching CodeMirror's own line model.
+const normalizeMarkdownForEditor = (markdownText = '') =>
+  String(markdownText).replace(/\r\n|\r/g, '\n');
 
 const computeMinimalTextChange = (current, next) => {
   if (current === next) return null;
@@ -395,6 +387,9 @@ const selectionAnchor = (view) => {
 };
 
 const mathPattern = /(?:^|\n)[ \t]*(\$\$|\\\[)[ \t]*\n?([\s\S]*?)(?:\n[ \t]*)?(\$\$|\\\])(?=\n|$)/g;
+// Top-level LaTeX display environments. KaTeX renders them directly, so they keep their
+// \begin{...}/\end{...} markup in the document and in the widget source.
+const mathEnvironmentPattern = /(?:^|\n)[ \t]*(\\begin\{(equation\*?|alignat\*?|align\*?|gather\*?|multline\*?|eqnarray\*?|displaymath|math|alignedat|aligned|gathered|split|array|cases|pmatrix|bmatrix|Bmatrix|vmatrix|Vmatrix|smallmatrix|subarray|matrix)\})[\s\S]*?(\\end\{\2\})(?=\n|$)/g;
 const imagePattern = /!\[([^\]]*)\]\(([^)\s]+)(?:\s+["'][^"']*["'])?\)/g;
 const inlineMathPattern = /(^|[^\\$])\$(?!\$)([^\n$]+?)(?<!\\)\$(?!\$)/g;
 // MinerU writes inline math as `\(\Xi_\rho\)`. Accepting that form keeps the document unchanged
@@ -2604,6 +2599,16 @@ const collectDocumentBlocks = (state, tree, options = {}) => {
         blocks.push({ type: 'math', from, to, source: formula });
       }
     }
+    mathEnvironmentPattern.lastIndex = 0;
+    while ((match = mathEnvironmentPattern.exec(text))) {
+      const raw = match[0];
+      const from = range.from + match.index + (raw.startsWith('\n') ? 1 : 0);
+      const to = range.from + match.index + raw.length;
+      const source = state.doc.sliceString(from, to).trim();
+      if (source && !rangeContains(protectedRanges, from, to) && !isInsideAnyBlock(blocks, from, to)) {
+        blocks.push({ type: 'math', from, to, source });
+      }
+    }
   }
   for (const node of nodes('Image')) {
     const raw = state.doc.sliceString(node.from, node.to);
@@ -2667,13 +2672,14 @@ const changedDocumentRanges = (state, changes, previousBlocks, oldDoc) => {
     if (affectedMath) {
       from = Math.min(from, changes.mapPos(affectedMath.from, 1));
       to = Math.max(to, changes.mapPos(affectedMath.to, -1));
-    } else if (/\$\$|\\\[|\\\]/.test(
+    } else if (/\$\$|\\\[|\\\]|\\begin\{|\\end\{/.test(
       `${oldDoc.sliceString(fromA, toA)}${state.doc.sliceString(fromB, toB)}`,
     )) {
       const startLine = state.doc.lineAt(from);
       for (let number = startLine.number; number >= Math.max(1, startLine.number - 200); number -= 1) {
         const line = state.doc.line(number);
-        if (/^[ \t]*(?:\$\$|\\\[)[ \t]*$/.test(line.text)) {
+        if (/^[ \t]*(?:\$\$|\\\[)[ \t]*$/.test(line.text) ||
+            /^[ \t]*\\begin\{[A-Za-z*]+\}/.test(line.text)) {
           from = line.from;
           break;
         }
@@ -2681,7 +2687,8 @@ const changedDocumentRanges = (state, changes, previousBlocks, oldDoc) => {
       const endLine = state.doc.lineAt(to);
       for (let number = endLine.number; number <= Math.min(state.doc.lines, endLine.number + 200); number += 1) {
         const line = state.doc.line(number);
-        if (/^[ \t]*(?:\$\$|\\\])[ \t]*$/.test(line.text)) {
+        if (/^[ \t]*(?:\$\$|\\\])[ \t]*$/.test(line.text) ||
+            /^[ \t]*\\end\{[A-Za-z*]+\}/.test(line.text)) {
           to = line.to;
           break;
         }
@@ -3354,7 +3361,7 @@ const scheduleSave = () => {
   window.clearTimeout(saveTimer);
   saveTimer = window.setTimeout(() => {
     flushTableSession(tableSession);
-    handler.emit('save', normalizeDisplayMathDelimiters(view.state.doc.toString()));
+    handler.emit('save', normalizeMarkdownForEditor(view.state.doc.toString()));
   }, 120);
 };
 
@@ -3362,7 +3369,7 @@ const saveNow = () => {
   if (!view) return;
   window.clearTimeout(saveTimer);
   flushTableSession(tableSession);
-  const content = normalizeDisplayMathDelimiters(view.state.doc.toString());
+  const content = normalizeMarkdownForEditor(view.state.doc.toString());
   handler.emit('doSave', content);
 };
 
@@ -3701,7 +3708,7 @@ const createView = (payload) => {
     }),
   ];
   view = new EditorView({
-    state: EditorState.create({ doc: normalizeDisplayMathDelimiters(payload.content || ''), extensions }),
+    state: EditorState.create({ doc: normalizeMarkdownForEditor(payload.content || ''), extensions }),
     parent: root,
   });
   bindTableControlActivation(view);
@@ -3898,7 +3905,7 @@ handler.on('update', (content) => {
   // so an in-flight update can never drop the user's typing.
   flushTableSession(tableSession);
   if (view.state.doc.toString() === content) return;
-  const next = normalizeDisplayMathDelimiters(content);
+  const next = normalizeMarkdownForEditor(content);
   const change = computeMinimalTextChange(view.state.doc.toString(), next);
   if (!change) return;
   const changeSet = view.state.changes(change);

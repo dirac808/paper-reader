@@ -138,11 +138,47 @@ function renderMath(content: string, displayMode: boolean): string {
   }
 }
 
+const MATH_ENVIRONMENT = /^\\begin\{(equation\*?|alignat\*?|align\*?|gather\*?|multline\*?|eqnarray\*?|displaymath|math|alignedat|aligned|gathered|split|array|cases|pmatrix|bmatrix|Bmatrix|vmatrix|Vmatrix|smallmatrix|subarray|matrix)\}/;
+
 function createMathBlockRule(): MarkdownBlockRule {
   return (state, startLine, endLine, silent): boolean => {
     const start = state.bMarks[startLine] + state.tShift[startLine];
     const max = state.eMarks[startLine];
     const firstLine = state.src.slice(start, max).trim();
+    const environment = MATH_ENVIRONMENT.exec(firstLine);
+    if (environment) {
+      const closer = `\\end{${environment[1]}}`;
+      const contentLines = [firstLine];
+      let nextLine = startLine;
+      let closeIndex = firstLine.indexOf(closer, environment[0].length);
+      if (closeIndex === -1) {
+        while (++nextLine < endLine) {
+          const lineStart = state.bMarks[nextLine] + state.tShift[nextLine];
+          const lineEnd = state.eMarks[nextLine];
+          const line = state.src.slice(lineStart, lineEnd);
+          closeIndex = line.indexOf(closer);
+          if (closeIndex !== -1) {
+            contentLines.push(line.slice(0, closeIndex + closer.length));
+            break;
+          }
+          contentLines.push(line);
+        }
+      } else {
+        contentLines[0] = firstLine.slice(0, closeIndex + closer.length);
+      }
+      if (closeIndex === -1) {
+        return false;
+      }
+      if (!silent) {
+        const token = state.push('paper_reader_math_block', 'math', 0);
+        token.block = true;
+        token.content = contentLines.join('\n').trim();
+        token.map = [startLine, nextLine + 1];
+        token.markup = environment[0];
+      }
+      state.line = nextLine + 1;
+      return true;
+    }
     let opener = '';
     let closer = '';
 

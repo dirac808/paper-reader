@@ -12,18 +12,9 @@ const fixtureAssetRoot = path.resolve(
   process.env.MARKDOWN_ASSET_ROOT || (fixturePath ? path.dirname(fixturePath) : root),
 );
 
-const normalizeMarkdownForEditor = (markdownText) => String(markdownText)
-  .replace(/\r\n|\r/g, "\n")
-  .replace(
-    /(^|\n)([ \t]*)\\\[\s*\n([\s\S]*?)\n[ \t]*\\\]([ \t]*(?=\n|$))/g,
-    (_match, start, indent, body, suffix) =>
-      `${start}${indent}$$\n${body.trim()}\n${indent}$$${suffix}`,
-  )
-  .replace(
-    /(^|\n)([ \t]*)\\\[\s*([^\n]*?)\s*\\\]([ \t]*(?=\n|$))/g,
-    (_match, start, indent, body, suffix) =>
-      `${start}${indent}$$\n${body.trim()}\n${indent}$$${suffix}`,
-  );
+// The editor preserves the author's math delimiters; only line endings are normalized.
+const normalizeMarkdownForEditor = (markdownText) =>
+  String(markdownText).replace(/\r\n|\r/g, "\n");
 
 const delay = (milliseconds) =>
   new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -293,7 +284,7 @@ const makeProseTargets = (source, displayTargets) => {
     if (
       trimmed.length >= 3 &&
       !inDisplay &&
-      !/^\s*(?:#{1,6}\s|```|~~~|\$\$|\\\[|!\[|\||>)/.test(line) &&
+      !/^\s*(?:#{1,6}\s|```|~~~|\$\$|\\\[|\\begin\{|!\[|\||>)/.test(line) &&
       !/^\s*</.test(line) &&
       !line.includes('$') &&
       !/<(?:sup|sub)\b/i.test(line)
@@ -766,6 +757,76 @@ async function main() {
     const emptySurface = await assertFullWidthEditingSurface('', 'empty');
     const filledSurface = await assertFullWidthEditingSurface(
       'x'.repeat(2400), 'long single paragraph');
+    await evaluate(client,
+      `window.postMessage({type:'update',content:${JSON.stringify(documentContent)}},'*')`);
+    await delay(220);
+    // Opening a file must preserve the author's math delimiters: no \[...\] -> $$ rewrite and
+    // no wrapping in $...$; every supported delimiter form renders in place.
+    const mathDelimiterFixture = [
+      'Inline $a+b$ and \\(c+d\\) and \\(e+f\\).',
+      '',
+      '$$',
+      'x^2',
+      '$$',
+      '',
+      '\\[',
+      'y^2',
+      '\\]',
+      '',
+      '$$ z^2 $$',
+      '',
+      '\\[ w^2 \\]',
+      '',
+      '\\begin{equation}',
+      'e = mc^2',
+      '\\end{equation}',
+      '',
+      '\\begin{align*}',
+      'p &= q \\\\',
+      'r &= s',
+      '\\end{align*}',
+      '',
+      '```md',
+      '\\[ not math \\]',
+      '$$',
+      'not math',
+      '$$',
+      '```',
+      '',
+      'Inline \\(g+h\\) after code fence.',
+      '',
+    ].join('\n');
+    await evaluate(client,
+      `window.postMessage({type:'update',content:${JSON.stringify(mathDelimiterFixture)}},'*')`);
+    await delay(320);
+    const mathDelimiterState = await evaluate(client, `(() => {
+      const p = window.paperReaderMarkdownPerformance;
+      const blockTypes = {};
+      for (const block of p.documentBlocks) {
+        blockTypes[block.type] = (blockTypes[block.type] || 0) + 1;
+      }
+      return { documentText: p.documentText, blockTypes };
+    })()`);
+    assert.strictEqual(mathDelimiterState.documentText, mathDelimiterFixture,
+      'Opening/updating a document must not rewrite math delimiters');
+    assert.deepStrictEqual(mathDelimiterState.blockTypes,
+      { math: 6, inlineMath: 4, code: 1 },
+      `Expected every delimiter form to be recognized: ${JSON.stringify(mathDelimiterState)}`);
+    // CodeMirror only mounts the visible viewport, so scroll to the tail for the code fence
+    // and trailing \\(...\\) assertion.
+    await evaluate(client,
+      `window.paperReaderMarkdownPerformance.scrollToPosition(${mathDelimiterFixture.length})`);
+    await delay(260);
+    const mathDelimiterTail = await evaluate(client, `({
+      code: [...document.querySelectorAll('.paper-reader-cm-code-block')].map((node) => node.textContent),
+      inline: [...document.querySelectorAll('.paper-reader-cm-inline-math')].map((node) => node.textContent),
+    })`);
+    assert.ok(mathDelimiterTail.code.some((text) => text.includes('not math')),
+      `Code fences must stay code: ${JSON.stringify(mathDelimiterTail)}`);
+    assert.ok(mathDelimiterTail.inline.some((text) => text.includes('g+h')),
+      `Trailing \\(...\\) math must render: ${JSON.stringify(mathDelimiterTail)}`);
+    await evaluate(client, `window.paperReaderMarkdownPerformance.scrollToPosition(0)`);
+    await delay(120);
     await evaluate(client,
       `window.postMessage({type:'update',content:${JSON.stringify(documentContent)}},'*')`);
     await delay(220);
@@ -1279,8 +1340,8 @@ async function main() {
         } else if (
           trimmed && !trimmed.startsWith('#') && !trimmed.startsWith('```') &&
           !trimmed.startsWith('![') && !trimmed.startsWith('|') && !inDisplay &&
-          !trimmed.startsWith('$$') && !trimmed.startsWith('\\[') &&
-          !line.includes('$') && !line.includes('\\[') &&
+          !trimmed.startsWith('$$') && !trimmed.startsWith('\\[') && !trimmed.startsWith('\\begin{') &&
+          !line.includes('$') && !line.includes('\\[') && !line.includes('\\begin{') &&
           !/<(?:sup|sub)\b/i.test(line) &&
           line.length >= 20 && normalizedFixture.indexOf(line) === lineOffset
         ) {

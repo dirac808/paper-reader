@@ -4,7 +4,7 @@ Paper Reader 是面向科研论文的 VS Code 阅读与编辑插件：阅读 PDF
 
 **MinerU 文档识别是核心功能之一。** Paper Reader 作为它在 VS Code 中的前端，负责选择论文、提供解析选项、启动本地解析或上传远端任务、展示进度、接收 Markdown 与图片、保存结果并衔接翻译和编辑。模型推理由独立部署的 MinerU 完成，VSIX 不包含 Python 环境或 MinerU 模型。
 
-当前稳定版：`1.9.12`。历史 bug、根因、五阶段重构与测试记录集中在 [log.md](log.md)。
+当前稳定版：`1.9.13`。历史 bug、根因、五阶段重构与测试记录集中在 [log.md](log.md)。
 
 ## 目录
 
@@ -26,10 +26,10 @@ Paper Reader 是面向科研论文的 VS Code 阅读与编辑插件：阅读 PDF
 
 ## 安装与开始使用
 
-1. 从 [Release](https://github.com/dirac808/paper-reader/releases/latest) 下载 `paper-reader-1.9.12.vsix`，在 VS Code 扩展面板选择 **Install from VSIX...**，或执行：
+1. 从 [Release](https://github.com/dirac808/paper-reader/releases/latest) 下载 `paper-reader-1.9.13.vsix`，在 VS Code 扩展面板选择 **Install from VSIX...**，或执行：
 
    ```bash
-   code --install-extension paper-reader-1.9.12.vsix --force
+   code --install-extension paper-reader-1.9.13.vsix --force
    ```
 
    也已发布到 [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=dirac808.paper-reader)：在扩展面板搜索 **Paper Reader**，或执行 `code --install-extension dirac808.paper-reader`。
@@ -388,6 +388,19 @@ API 密钥也可通过启动 VS Code 时的环境变量提供，读取顺序是 
 
 `Paper Reader: Open Markdown` 打开的是一个**块级实时预览**编辑器：正文、标题、引用、代码块、公式和表格都按渲染结果呈现，同时保留原文——你看到的是排版，存盘的是 Markdown。
 
+### 公式格式
+
+编辑器打开或保存 Markdown 时**不会改写公式分隔符**：原文怎么写，存盘还是怎么写，只按对应格式渲染。支持：
+
+| 写法 | 类型 | 说明 |
+| --- | --- | --- |
+| `$x+y$` | 行内 | 单行；表格单元格内同样支持 |
+| `\(...\)` | 行内 | LaTeX 行内写法，MinerU 输出常见；表格单元格内同样支持 |
+| `$$...$$` | 块级 | 可写在一行，也可跨行 |
+| `\[...\]` | 块级 | 单行或跨行，不再自动改成 `$$...$$` |
+| `\begin{equation}...\end{equation}` | 块级 | 也支持 `equation*`、`align`、`align*`、`gather`、`multline`、`eqnarray`、`displaymath`，以及 `aligned`、`array`、`cases`、`matrix` 等环境 |
+
+块级公式的起始分隔符需要位于行首（允许缩进），结束分隔符位于行尾；`$$...$$` 写在一行时整行作为块级公式。代码块和行内代码里的公式标记保持原样，不会渲染。等宽写法 `\[...\]` 如需统一成 `$$`，可手动执行 `Paper Reader: Normalize Markdown Math`，该命令不会自动运行。
 ### 表格原地编辑
 
 表格不再需要切到源码。光标进入表格即可直接编辑，表格始终保持渲染状态。

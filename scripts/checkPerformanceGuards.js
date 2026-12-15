@@ -15,6 +15,7 @@ const markdownStyles = read("media/markdown/index.css");
 const tableModel = read("media/markdown/tableModel.js");
 const markdownProvider = read("src/markdownWysiwygProvider.ts");
 const notes = read("src/notesPanel.ts");
+const markdownMath = read("src/markdownMath.ts");
 
 assert.ok(!extension.includes("retainContextWhenHidden: true"));
 assert.ok(
@@ -54,6 +55,10 @@ assert.ok(markdownEditor.includes("view.dom.addEventListener('click'"));
 assert.ok(markdownEditor.includes("recordSample(performanceStats.pointerSamples"));
 assert.ok(markdownEditor.includes("mathGlyphHitMaps.get(node)"));
 assert.ok(markdownEditor.includes("mathSourceGlyphCache"));
+assert.ok(!markdownEditor.includes("normalizeDisplayMathDelimiters"));
+assert.ok(markdownEditor.includes("normalizeMarkdownForEditor"));
+assert.ok(markdownEditor.includes("mathEnvironmentPattern"));
+assert.ok(markdownMath.includes("MATH_ENVIRONMENT"));
 assert.ok(markdownEditor.includes("requestAnimationFrame(() => requestAnimationFrame(prepareHitMap))"));
 assert.ok(
   !markdownEditor.includes("doc.toString()") ||

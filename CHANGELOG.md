@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.13 (2026/12/15)
+
+- Opening or saving a Markdown document no longer rewrites math delimiters. Previously `\[...\]` display blocks were silently converted to `...` as soon as the editor opened and were written back on the next save. The editor now renders the author's delimiters in place and leaves the document text unchanged.
+- Math format support is broader: besides `$...$`, `...`, `\(...\)` and `\[...\]`, top-level LaTeX environments such as `\begin{equation}...\end{equation}` and `\begin{align}...\end{align}` (plus star variants and aligned/array/cases/matrix environments) are recognized and rendered by KaTeX in both the live editor and the Markdown preview. Fenced code and inline code keep their math markers untouched.
+- The explicit `Paper Reader: Normalize Markdown Math` command is unchanged and remains the only way to normalize `\[...\]` blocks to ``.
+- Tests: assert the editor keeps a document with every delimiter form unchanged, that environments and inline forms are recognized, and that a code fence containing math markers stays code. Guard tests check the automatic normalizer is gone.
 ## 1.9.12 (2026/12/15)
 
 - Clicking below a table and typing no longer loses the text. lezer keeps a non-blank line written right after a table inside the Table node, so the block widget replaced that line too and the text vanished behind it. The table's block now ends at its last real row, leaving the following line visible and editable.
