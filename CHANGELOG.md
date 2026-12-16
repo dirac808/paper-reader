@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.9.23 (2026/12/16)
+
+- Fixed Ctrl+A + Backspace inside a table cell: the cell is a nested contenteditable inside
+  CodeMirror's contenteditable, where Chrome's native Select All does not select the cell text, so
+  Backspace did nothing. Ctrl/Cmd+A now selects the cell's full text, letting one Backspace clear
+  the cell (and commit the empty cell back to the Markdown).
+- Restored accidentally rewritten dependency ranges in package-lock.json (color-convert,
+  object-inspect, tslib) from earlier version bumps.
+- Tests: Chrome regression for Ctrl+A + Backspace in a table cell (selection, focus stays in cell,
+  one Backspace clears the cell, table remains and source is updated).
 ## 1.9.22 (2026/12/15)
 
 - Renamed the extension identity everywhere to Readex: package name and extension ID (dirac808.readex), setting keys (

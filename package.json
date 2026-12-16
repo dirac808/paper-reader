@@ -2,7 +2,7 @@
   "name": "readex",
   "displayName": "Readex",
   "description": "Readex is a VS Code extension for reading and editing research papers with PDF viewing, Codex context actions, MinerU extraction, and AI translation.",
-  "version": "1.9.22",
+  "version": "1.9.23",
   "publisher": "dirac808",
   "license": "MIT",
   "homepage": "https://github.com/dirac808/paper-reader#readme",

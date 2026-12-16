@@ -4,7 +4,7 @@ Readex 是面向科研论文的 VS Code 阅读与编辑插件：阅读 PDF，通
 
 **MinerU 文档识别是核心功能之一。** Readex 作为它在 VS Code 中的前端，负责选择论文、提供解析选项、启动本地解析或上传远端任务、展示进度、接收 Markdown 与图片、保存结果并衔接翻译和编辑。模型推理由独立部署的 MinerU 完成，VSIX 不包含 Python 环境或 MinerU 模型。
 
-当前稳定版：`1.9.22`。历史 bug、根因、五阶段重构与测试记录集中在 [log.md](log.md)。
+当前稳定版：`1.9.23`。历史 bug、根因、五阶段重构与测试记录集中在 [log.md](log.md)。
 
 > 1.9.22 起扩展的显示名称、扩展 ID（`dirac808.readex`）、设置键（`readex.*`）、命令 ID（`dipe-readex.*`）、视图/自定义编辑器 ID、默认输出目录、存储文件名、环境变量和提示词占位符前缀全部改为 **Readex**。安装新版后会自动迁移旧版的设置、笔记库、globalStorage 与编辑器关联；安装完成后请卸载旧的 `dirac808.paper-reader` 扩展（如仍存在），然后 Reload Window。
 
@@ -28,10 +28,10 @@ Readex 是面向科研论文的 VS Code 阅读与编辑插件：阅读 PDF，通
 
 ## 安装与开始使用
 
-1. 从 [Release](https://github.com/dirac808/paper-reader/releases/latest) 下载 `readex-1.9.22.vsix`，在 VS Code 扩展面板选择 **Install from VSIX...**，或执行：
+1. 从 [Release](https://github.com/dirac808/paper-reader/releases/latest) 下载 `readex-1.9.23.vsix`，在 VS Code 扩展面板选择 **Install from VSIX...**，或执行：
 
    ```bash
-   code --install-extension readex-1.9.22.vsix --force
+   code --install-extension readex-1.9.23.vsix --force
    ```
 
    也已发布到 [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=dirac808.readex)：在扩展面板搜索 **Readex**，或执行 `code --install-extension dirac808.readex`。

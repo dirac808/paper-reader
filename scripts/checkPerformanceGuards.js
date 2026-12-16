@@ -147,6 +147,7 @@ assert.ok(markdownEditor.includes("const syncRenderedBlockRanges = (editorView, 
 assert.ok(markdownEditor.includes("const mapTableSourceRanges = (source, changes) =>"));
 assert.ok(markdownEditor.includes("removeCarriedOverlap"));
 assert.ok(markdownEditor.includes("looksLikeMarkdownTable"));
+assert.ok(markdownEditor.includes("range.selectNodeContents(host)"));
 assert.ok(markdownEditor.includes("view.dom.addEventListener('paste'"));
 assert.ok(markdownEditor.includes("closest('.readex-cm-note-anchor')"));
 assert.ok(extension.includes("migrateLegacyGlobalStorage(context)"));

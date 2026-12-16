@@ -991,6 +991,63 @@ async function main() {
       `window.postMessage({type:'update',content:${JSON.stringify(documentContent)}},'*')`);
     await delay(220);
 
+    // Ctrl+A in a table cell must select the cell's text (the cell is a nested contenteditable
+    // inside CodeMirror's contenteditable, where Chrome's native Select All does nothing) so one
+    // Backspace clears the cell.
+    const cellSelectFixture = 'Intro.\n\n| A | B |\n| --- | --- |\n| hello | 2 |\n\nOutro.\n';
+    await evaluate(client,
+      `window.postMessage({type:'update',content:${JSON.stringify(cellSelectFixture)}},'*')`);
+    await delay(360);
+    const cellSelectPoint = await evaluate(client, `(() => {
+      const cell = document.querySelector('.readex-cm-table tbody td:first-child .readex-cm-cell');
+      const rect = cell.getBoundingClientRect();
+      return { x: rect.right - 8, y: rect.top + rect.height / 2 };
+    })()`);
+    await client.send("Input.dispatchMouseEvent", { type: "mousePressed", ...cellSelectPoint,
+      button: "left", buttons: 1, clickCount: 1 });
+    await client.send("Input.dispatchMouseEvent", { type: "mouseReleased", ...cellSelectPoint,
+      button: "left", buttons: 0, clickCount: 1 });
+    await delay(180);
+    const sendCellKey = async (key, code, modifiers, vk) => {
+      await client.send("Input.dispatchKeyEvent", { type: "keyDown", key, code, modifiers,
+        windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk });
+      await client.send("Input.dispatchKeyEvent", { type: "keyUp", key, code, modifiers,
+        windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk });
+      await delay(220);
+    };
+    await sendCellKey("a", "KeyA", 2, 65);
+    const cellSelection = await evaluate(client, `(() => {
+      const selection = document.getSelection();
+      return {
+        text: selection ? selection.toString() : null,
+        active: document.activeElement ? document.activeElement.className : null,
+      };
+    })()`);
+    assert.strictEqual(cellSelection.text, 'hello',
+      `Ctrl+A must select the table cell text: ${JSON.stringify(cellSelection)}`);
+    assert.strictEqual(cellSelection.active, 'readex-cm-cell',
+      `Ctrl+A must not move focus out of the table cell: ${JSON.stringify(cellSelection)}`);
+    await sendCellKey("Backspace", "Backspace", 0, 8);
+    await delay(600);
+    const cellAfterDelete = await evaluate(client, `(() => {
+      const p = window.readexMarkdownPerformance;
+      return {
+        doc: p.documentText,
+        cells: [...document.querySelectorAll('.readex-cm-table .readex-cm-cell')]
+          .map((cell) => cell.textContent),
+        tables: document.querySelectorAll('.readex-cm-table').length,
+      };
+    })()`);
+    assert.strictEqual(cellAfterDelete.tables, 1,
+      `Deleting the selected cell text must keep the table: ${JSON.stringify(cellAfterDelete)}`);
+    assert.deepStrictEqual(cellAfterDelete.cells, ['A', 'B', '', '2'],
+      `Backspace after Ctrl+A must clear the cell in one go: ${JSON.stringify(cellAfterDelete)}`);
+    assert.ok(cellAfterDelete.doc.includes('|  | 2 |'),
+      `The cleared cell must be saved back to the Markdown: ${JSON.stringify(cellAfterDelete)}`);
+    await evaluate(client,
+      `window.postMessage({type:'update',content:${JSON.stringify(documentContent)}},'*')`);
+    await delay(220);
+
     // Copy buttons sit at the top-right of display math blocks and tables, copy the whole
     // block's Markdown source, and must not trigger the widget's own click-to-edit action.
     const copyFixture = '$$ x^2 $$\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n';

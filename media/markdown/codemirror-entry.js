@@ -1818,6 +1818,22 @@ const attachTableHandlers = (table, session) => {
   table.addEventListener('keydown', (event) => {
     const host = findCellHost(event.target);
     if (!host || !session) return;
+    if ((event.ctrlKey || event.metaKey) && !event.altKey &&
+      event.key.toLowerCase() === 'a') {
+      // The cell is a nested contenteditable inside CodeMirror's contenteditable. Chrome's
+      // native Select All does not select the inner editing host there (and CodeMirror would
+      // otherwise move focus/selection to the outer editor), so select the cell text ourselves.
+      event.preventDefault();
+      event.stopPropagation();
+      const selection = document.getSelection();
+      if (selection) {
+        const range = document.createRange();
+        range.selectNodeContents(host);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+      return;
+    }
     if (event.key === 'Enter' || event.key === 'Tab') {
       event.preventDefault();
       event.stopPropagation();
